@@ -173,3 +173,22 @@ for (const [name, engine, viewport] of [
  assert.deepEqual(errors,[]);await page.screenshot({path:'artifacts/tv-remote.png'});console.log('TV directional navigation passed');
  }finally{await browser.close()}
 }
+
+// Pacific aliases: edge request may correct country, but never a manual/city URL.
+{
+ const browser=await chromium.launch();
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},timezoneId:'America/Los_Angeles',locale:'en-US'});
+ await page.route('**/api/location',route=>route.fulfill({json:{country:'CA',timezone:'America/Vancouver',city:'Vancouver'}}));
+ await page.goto('http://127.0.0.1:8080/');
+ await page.waitForFunction(()=>document.querySelector('#place').textContent==='Vancouver, Canada');
+ await page.locator('#menuOpen').click();
+ await page.locator('#city').selectOption('victoria');await page.locator('#done').click();
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#place').textContent==='Victoria, Canada');
+ await page.locator('#menuOpen').click();await page.locator('#quick button').first().click();await page.locator('#done').click();
+ await page.waitForFunction(()=>document.querySelector('#place').textContent==='Vancouver, Canada');
+ await page.goto('http://127.0.0.1:8080/new-year/usa/new-york/');
+ await page.waitForFunction(()=>document.querySelector('#place').textContent==='New York, United States');
+ console.log('Canada Pacific auto-detection and manual override passed');
+ }finally{await browser.close()}
+}

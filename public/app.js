@@ -6,6 +6,7 @@ import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, c
 import { civilParts, splitSeconds, offsetLabel } from './time.js';
 import { eventForRoute } from './events.js';
 import { setupRemote } from './remote.js';
+import { detectCity, findZone } from './location.js';
 import { presets, validPreset, schedulePreset, makePresetWave } from './sound-presets.js';
 const $=id=>document.getElementById(id);
 const translations={
@@ -17,18 +18,17 @@ const translations={
 const cityNames={uk:{Kyiv:'Київ',Zagreb:'Загреб',Vancouver:'Ванкувер',Toronto:'Торонто',Edmonton:'Едмонтон',Winnipeg:'Вінніпег',Halifax:'Галіфакс',Regina:'Реджайна',Whitehorse:'Вайтгорс',London:'Лондон',Paris:'Париж',Sydney:'Сідней',New_York:'Нью-Йорк',Los_Angeles:'Лос-Анджелес'},ru:{Kyiv:'Киев',Zagreb:'Загреб',Vancouver:'Ванкувер',Toronto:'Торонто',Edmonton:'Эдмонтон',Winnipeg:'Виннипег',Halifax:'Галифакс',Regina:'Реджайна',Whitehorse:'Уайтхорс',London:'Лондон',Paris:'Париж',Sydney:'Сидней',New_York:'Нью-Йорк',Los_Angeles:'Лос-Анджелес'}};
 const defaultCities={CA:'America/Vancouver',US:'America/New_York',AU:'Australia/Sydney',UA:'Europe/Kyiv',HR:'Europe/Zagreb',BR:'America/Sao_Paulo',RU:'Europe/Moscow',NZ:'Pacific/Auckland',MX:'America/Mexico_City',CN:'Asia/Shanghai'};
 const validZone=z=>{try{civilParts(Date.now(),z);return true}catch{return false}};
-const canonical=z=>{try{return new Intl.DateTimeFormat('en',{timeZone:z}).resolvedOptions().timeZone}catch{return z}};
-const zoneCountries=Object.entries(zones).flatMap(([cc,zs])=>zs.map(z=>[z,cc]));
-function findZone(guess){if(!guess)return null;if(guess==='Europe/Kiev')guess='Europe/Kyiv';if(guess==='Canada/Pacific')guess='America/Vancouver';return zoneCountries.find(([z])=>z===guess)||zoneCountries.find(([z])=>canonical(z)===canonical(guess))}
 function read(key){try{return localStorage.getItem('midnight.'+key)}catch{return null}}
 function save(key,value){try{localStorage.setItem('midnight.'+key,value)}catch{}}
+function clear(key){try{localStorage.removeItem('midnight.'+key)}catch{}}
 let preferences=load(localStorage);
 const query=new URLSearchParams(location.search);const device=Intl.DateTimeFormat().resolvedOptions().timeZone;
-const detected=findZone(device)||['America/Vancouver','CA'];
+let detectedCity=detectCity(device,navigator.language),detected=[detectedCity.zone,detectedCity.cc];
 const pageZone=document.body.dataset.pageZone;
 const explicitLocation=query.has('city')||query.has('tz');
 const savedZone=read('zone');
 const requestedZone=query.get('tz')||pageZone||savedZone;
+let automaticLocation=!explicitLocation&&!pageZone&&!savedZone,detectedByEdge=false;
 const requestedCountry=query.get('country')||(!explicitLocation&&!pageZone?read('country'):null);
 const zoneMatch=(requestedCountry&&zones[requestedCountry]?.includes(requestedZone))?[requestedZone,requestedCountry]:findZone(requestedZone);
 let [zone,country]=zoneMatch||detected;
@@ -39,7 +39,7 @@ const pinnedEvent=document.body.dataset.event||null;
 const pageCity=!explicitLocation&&pageZone&&pagePath.length===2?cityBySlug(pagePath[1],pageZone):null;
 const requestedCity=query.get('city')&&(cityById(query.get('country'),query.get('city'))||cityBySlug(query.get('city'),query.get('tz')));
 const savedCity=!explicitLocation&&!pageZone?restoreCity(country,zone,read('city')):null;
-let selectedCity=(requestedCity&&validZone(requestedCity.zone)?requestedCity:null)||pageCity||savedCity||cityForZone(country,zone);
+let selectedCity=(requestedCity&&validZone(requestedCity.zone)?requestedCity:null)||pageCity||savedCity||(automaticLocation?detectedCity:cityForZone(country,zone));
 if(!selectedCity){[zone,country]=detected;selectedCity=cityForZone(country,zone)}
 country=selectedCity.cc;zone=selectedCity.zone;
 if(explicitLocation){delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle}
@@ -106,7 +106,7 @@ function renderFavorites(){
  favoriteDock.setAttribute('aria-label',labels[0]);if(isHome)$('homeEventLink').textContent=tr('heading');
  const heading=document.createElement('div');heading.className='favorite-heading';heading.textContent=labels[0];quick.append(heading);
  const button=(label,action,active=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(active));b.onclick=action;return b};
- quick.append(button('🌐 '+tr('local'),()=>choose(cityForZone(detected[1],detected[0]))));
+ quick.append(button('🌐 '+tr('local'),()=>{choose(detectedCity,{automatic:true});if(!detectedByEdge)void resolveAutomaticLocation()}));
  let favorites=[];try{const v=JSON.parse(read('favorites')||'[]');if(Array.isArray(v))favorites=v.flatMap(f=>{if(!f||!zones[f.cc]?.includes(f.z)||!validZone(f.z))return [];const legacyId=f.cc==='UA'&&f.scene==='kharkiv'?'kharkiv':null;const c=restoreCity(f.cc,f.z,f.city||legacyId);if(!c)return [];const scene=normalize({...defaults,scene:f.city?f.scene:(f.scene===c.scene?'auto':f.scene)}).scene;return [{cc:c.cc,z:c.zone,city:c.id,scene}]}).slice(0,20)}catch{}
  const scene=preferences.scene==='auto'&&document.body.dataset.pageScene?automaticScene():preferences.scene;const current={cc:country,z:zone,city:selectedCity.id,scene};const match=f=>f.cc===country&&f.city===selectedCity.id&&f.scene===scene;
  for(const f of favorites){
@@ -126,7 +126,18 @@ function renderFavorites(){
  if(previousCity){const replacement=Array.from(favoriteDock.querySelectorAll('button')).find(b=>b.dataset.city===previousCity);replacement?.focus({preventScroll:true})}else if(previousQuickIndex>=0){const buttons=quick.querySelectorAll('button');buttons[Math.min(previousQuickIndex,buttons.length-1)]?.focus({preventScroll:true})}
 }
 
-function choose(city){if(!city||!validZone(city.zone))return;stopPreset();stopRecording();delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle;$('heading').textContent=tr('heading');selectedCity=city;country=city.cc;zone=city.zone;save('country',country);save('zone',zone);save('city',city.id);history.replaceState(null,'',selectionURL());demoStart=demoEnd=null;lastCelebration='';currentDateKey='';renderSelection();tick();}
+function choose(city,{automatic=false,keepURL=false}={}){if(!city||!validZone(city.zone))return;stopPreset();stopRecording();delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle;$('heading').textContent=tr('heading');selectedCity=city;country=city.cc;zone=city.zone;automaticLocation=automatic;
+ if(automatic){for(const key of ['city','country','zone'])clear(key);if(!keepURL){const active=eventForRoute(Date.now(),zone,pinnedEvent)?.event,u=new URL(isHome?'/':active?.path||'/new-year/',location.origin);u.searchParams.set('lang',lang);if(preferences.scene!=='auto')u.searchParams.set('scene',preferences.scene);history.replaceState(null,'',u)}}
+ else{save('country',country);save('zone',zone);save('city',city.id);history.replaceState(null,'',selectionURL())}
+ demoStart=demoEnd=null;lastCelebration='';currentDateKey='';renderSelection();tick();
+}
+let detectionRequest=null;
+async function resolveAutomaticLocation(){
+ if(detectionRequest)return detectionRequest;
+ detectionRequest=(async()=>{try{const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3500);let response;try{response=await fetch('/api/location',{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}})}finally{clearTimeout(timeout)}if(!response.ok)return;const geo=await response.json();const city=detectCity(device,navigator.language,geo);detectedCity=city;detected=[city.zone,city.cc];detectedByEdge=true;
+  if(automaticLocation&&(city.id!==selectedCity.id||city.cc!==selectedCity.cc)){if(!demoEnd)choose(city,{automatic:true,keepURL:true})}
+ }catch{/* timezone fallback remains */}finally{detectionRequest=null}})();return detectionRequest;
+}
 $('country').onchange=e=>{const cc=e.target.value;clearCountrySearch();choose(cityForZone(cc,defaultCities[cc]||zones[cc][0])||citiesFor(cc).find(c=>validZone(c.zone)))};$('city').onchange=e=>choose(cityById(country,e.target.value));$('lang').onchange=e=>{lang=e.target.value;save('language',lang);const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);refreshTranslations();tick()};
 const dialog=$('settings');function closeMenu(){clearCountrySearch();if(dialog.open){if(dialog.close)dialog.close();else{dialog.removeAttribute('open');dialog.dispatchEvent(new Event('close'))}}$('menuOpen').focus()}
 $('menuOpen').onclick=()=>{ $('status').textContent='';if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');$('menuOpen').setAttribute('aria-expanded','true');$('closeMenu').focus()};$('closeMenu').onclick=closeMenu;$('done').onclick=closeMenu;dialog.addEventListener('close',()=>{$('menuOpen').setAttribute('aria-expanded','false');$('menuOpen').focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}});
@@ -323,3 +334,6 @@ function updateQuickSound(){const t=quickCopy[lang]||quickCopy.en;quickSound.que
 setupRemote({dialog,menu:$('menuOpen'),closeMenu,language:()=>lang});
 loadSavedRecording();resize();addEventListener('resize',resize);refreshTranslations();applyPreferences();tick();setInterval(tick,250);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();keepAwake()}});requestAnimationFrame(frame);
 
+
+// Only fresh automatic visits need geolocation. An explicit city or saved choice is never overwritten.
+if(automaticLocation)void resolveAutomaticLocation();
