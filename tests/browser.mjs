@@ -22,7 +22,12 @@ for (const [name, engine, viewport] of [
  assert.ok(await page.locator('meta[name=description]').getAttribute('content'));
  await page.screenshot({path:'artifacts/'+name+'.png'});
  await page.locator('#menuOpen').click();
- await page.locator('#country').selectOption('UA');
+ await page.locator('#countrySearch').fill('ukr');
+ assert.ok(await page.locator('#countryResults button[data-country="UA"]').isVisible());
+ assert.equal(await page.locator('#country').inputValue(),'CA'); // typing alone changes nothing
+ await page.locator('#countryResults button[data-country="UA"]').click();
+ assert.equal(await page.locator('#country').inputValue(),'UA');
+ assert.equal(await page.locator('#countrySearch').inputValue(),'');
  await page.locator('#lang').selectOption('uk');
  assert.equal(await page.locator('html').getAttribute('lang'),'uk');
  assert.match(page.url(),/Europe%2FKyiv/);
@@ -46,7 +51,9 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>document.documentElement.lang==='uk');
  assert.match(await page.locator('#place').textContent(),/Харків/);
  await page.locator('#menuOpen').click();
- await page.locator('#country').selectOption('CA');
+ await page.locator('#countrySearch').fill('can');
+ assert.ok(await page.locator('#countryResults button[data-country="CA"]').isVisible()); // English also works in Ukrainian UI
+ await page.locator('#countryResults button[data-country="CA"]').click();
  assert.equal(await page.locator('#city').inputValue(),'vancouver');
  const vanTime=await page.locator('#offset').textContent();
  await page.locator('#city').selectOption('victoria');

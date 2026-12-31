@@ -96,3 +96,12 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
  body[data-scene="rome"] .scene{background-image:url('/images/panoramas/rome-landscape.jpg');}
  body[data-scene="prague"] .scene{background-image:url('/images/panoramas/prague-landscape.jpg');}
 }
+
+.country-search{margin-bottom:8px}
+.country-search input{width:100%;padding:11px 13px;border:1px solid #ffffff28;background:#1d293c;color:#fff;border-radius:9px;min-height:46px}
+.country-search input::placeholder{color:#a5b0c5}
+.country-results{max-height:224px;overflow:auto;overscroll-behavior:contain;margin-top:6px;border:1px solid #ffffff28;border-radius:9px;background:#1d293c}
+.country-results:empty{border:0;margin:0}
+.country-results button{display:block;width:100%;text-align:left;padding:10px 12px;min-height:44px;background:none;color:#f9f5ed;border:0;border-bottom:1px solid #ffffff12}
+.country-results button:last-child{border-bottom:0}
+.country-results button:hover,.country-results button:focus-visible{background:#34415a}
