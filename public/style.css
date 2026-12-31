@@ -10,7 +10,7 @@ body[data-scene="vancouver"] .scene{background-image:url('/vancouver.webp')}body
 @media (orientation:portrait){
 .scene{background-color:#07142e;background-size:100% auto;background-position:center bottom;}
 .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07142e 0%,#07142e 32%,#07142e00 72%);}
-.shade{background:linear-gradient(180deg,#03091c20 0%,#03091c08 55%,#03091c35 100%);}
+.shade{background:linear-gradient(180deg,#02071825,#02071818 48%,#02071810 70%,#02071855);}
 }
 
 /* Personal appearance; classic remains unchanged. */
