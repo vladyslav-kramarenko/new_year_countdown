@@ -49,3 +49,6 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 .seo-links{font-size:12px;line-height:1.8;margin-top:16px}.seo-links a{color:#e8c487}
 
 .favorite-heading{flex-basis:100%;font-size:12px;color:#d2b47a;letter-spacing:.08em;text-transform:uppercase}
+
+body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris.jpg');}
+body[data-scene="vienna"] .scene{background-image:url('/images/panoramas/vienna.jpg');}
