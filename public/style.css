@@ -172,3 +172,6 @@ body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-14vh)}
  body:not(.remote-navigation) #quickSound,body:not(.remote-navigation) #quickFirework{display:none}
 }
 @media(max-height:520px) and (orientation:landscape){.favorite-dock{margin:0;padding:0 10px 2px;gap:8px}body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-5vh)}}
+/* Favorites are in the layout flow; never translate the timer into the dock. */
+body:has(.favorite-dock:not([hidden])) .center{transform:none}
+@media(orientation:portrait){body:has(.favorite-dock:not([hidden])) .center{margin-top:clamp(18px,4vh,44px);margin-bottom:auto;transform:none}}

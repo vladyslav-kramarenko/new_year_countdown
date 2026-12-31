@@ -43,7 +43,7 @@ export function setupRemote({dialog,menu,closeMenu,language}){
   const elements=controls(root).filter(el=>dialog.open||!dialog.contains(el));
   if(!elements.includes(active)){e.preventDefault();focus(dialog.open?elements[0]:menu);return}
   if(active instanceof HTMLInputElement&&['text','search','range','number','email','url','tel','password'].includes(active.type)&&(key==='ArrowLeft'||key==='ArrowRight'))return;
-  if(picker&&['ArrowUp','ArrowDown'].includes(key)){const idx=elements.indexOf(active),next=elements[idx+(key==='ArrowDown'?1:-1)];e.preventDefault();focus(next);return}
+  if(dialog.open&&['ArrowUp','ArrowDown'].includes(key)){const idx=elements.indexOf(active),next=elements[idx+(key==='ArrowDown'?1:-1)];e.preventDefault();focus(next);return}
   const next=destination(active.getBoundingClientRect(),elements.filter(el=>el!==active).map(element=>({element,rect:element.getBoundingClientRect()})),key);
   e.preventDefault();focus(next);
  });

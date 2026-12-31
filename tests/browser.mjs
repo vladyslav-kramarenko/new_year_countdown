@@ -52,7 +52,7 @@ for (const [name, engine, viewport] of [
  await page.locator('#done').click();
  assert.equal(await page.locator('#heading').textContent(),'До Нового року');
  assert.equal(await page.locator('#favoriteDock button').count(),2);
- assert.ok(await page.locator('#favoriteDock').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('#main').getBoundingClientRect().top));
+ assert.ok(await page.locator('#favoriteDock').evaluate(el=>el.getBoundingClientRect().bottom <= document.querySelector('#main').getBoundingClientRect().top+1));
  assert.ok(await page.locator('#favoriteDock button[data-city="kyiv"]').isVisible());
  await page.locator('#favoriteDock button[data-city="kyiv"]').click();
  assert.match(await page.locator('#place').textContent(),/Київ/);
