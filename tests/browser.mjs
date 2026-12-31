@@ -126,13 +126,15 @@ for (const [name, engine, viewport] of [
  assert.equal(await page.locator('#presetChoice').inputValue(),'chime');
  await page.locator('#presetChoice').selectOption('morning');
  await page.locator('#presetPreview').click();
- await page.waitForFunction(()=>document.querySelector('#presetPreview').textContent==='Зупинити');
+ await page.waitForFunction(()=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&Math.abs(a.volume-.37)<.01});
  await page.locator('#presetPreview').click();
  await page.waitForFunction(()=>document.querySelector('#presetPreview').textContent==='Прослухати вибраний звук');
  await page.locator('#done').click();
  await page.reload();
  await page.waitForFunction(()=>document.querySelector('#presetChoice')?.value==='morning');
-
+ await page.locator('#menuOpen').click();await page.locator('#sound').check();await page.locator('#demo').click();
+ await page.clock.fastForward(11000);
+ await page.waitForFunction(()=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&Math.abs(a.volume-.37)<.01});
  await page.clock.fastForward(33000);
  assert.ok(await page.locator('#timer').isVisible());
  assert.deepEqual(errors,[]);

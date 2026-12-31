@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {presets,validPreset} from '../public/sound-presets.js';
+import {presets,validPreset,makePresetWave} from '../public/sound-presets.js';
 test('historical soundtrack presets have documented sources and valid notes',()=>{
  assert.equal(validPreset('invalid'),'chime');
  for(const id of ['old-year','morning','happy-year']){
@@ -9,3 +9,5 @@ test('historical soundtrack presets have documented sources and valid notes',()=
  }
  assert.notEqual(presets['old-year'].style,presets.morning.style);
 });
+
+test('rendered historical preset is valid non-silent PCM WAV',()=>{const data=makePresetWave('happy-year',16000),view=new DataView(data);assert.equal(view.getUint32(24,true),16000);assert.equal(view.getUint32(40,true),data.byteLength-44);assert.ok(new Int16Array(data,44).some(n=>n!==0));});

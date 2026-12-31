@@ -6,7 +6,7 @@ import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, c
 import { civilParts, splitSeconds, offsetLabel } from './time.js';
 import { eventForRoute } from './events.js';
 import { setupRemote } from './remote.js';
-import { presets, validPreset, schedulePreset } from './sound-presets.js';
+import { presets, validPreset, schedulePreset, makePresetWave } from './sound-presets.js';
 const $=id=>document.getElementById(id);
 const translations={
  en:{brand:'MIDNIGHT',heading:'New Year Countdown',days:'Days',hours:'Hours',minutes:'Minutes',seconds:'Seconds',wish:'Happy New Year!',footer:'ONE WORLD · MANY MIDNIGHTS',settingsEyebrow:'Make it yours',settings:'Settings',location:'Location',country:'Country',city:'City',language:'Language',display:'Display',animation:'Fireworks & atmosphere',sound:'Midnight sound',fullscreen:'Enter full screen',exit:'Exit full screen',demo:'Rehearse midnight',share:'Copy countdown link',done:'Done',now:'Local time',demoLabel:'Midnight rehearsal',copied:'Link copied',copyFail:'Copy the link from your address bar.',fullFail:'Full screen is unavailable in this browser. Try your browser or TV’s full-screen mode.',local:'My time zone',open:'Open settings',close:'Close settings',soundFail:'Sound could not be enabled.',fallback:'If your device clock is incorrect, the countdown may be inaccurate.'},
@@ -149,7 +149,7 @@ const volumeLabel=document.createElement('label');volumeLabel.htmlFor='soundVolu
 const volumeValue=document.createElement('output');volumeValue.htmlFor='soundVolume';volumeValue.id='soundVolumeValue';
 const volumeInput=document.createElement('input');volumeInput.type='range';volumeInput.id='soundVolume';volumeInput.min='0';volumeInput.max='100';volumeInput.step='1';volumeInput.value=String(soundVolume);
 volumeRow.append(volumeLabel,volumeValue,volumeInput);$('sound').closest('label').after(volumeRow);
-volumeInput.oninput=()=>{soundVolume=Number(volumeInput.value);save('volume',soundVolume);if(soundGain)soundGain.gain.value=soundVolume/100;if(recordingMedia)recordingMedia.volume=soundVolume/100;renderRecording()};
+volumeInput.oninput=()=>{soundVolume=Number(volumeInput.value);save('volume',soundVolume);if(soundGain)soundGain.gain.value=soundVolume/100;if(recordingMedia)recordingMedia.volume=soundVolume/100;if(presetMedia)presetMedia.volume=soundVolume/100;renderRecording()};
 
 const recordingPanel=document.createElement('div');recordingPanel.className='recording-panel';
 const recordingLabel=document.createElement('label');recordingLabel.htmlFor='recordingFile';
@@ -167,16 +167,23 @@ const presetPreview=document.createElement('button');presetPreview.id='presetPre
 const presetStatus=document.createElement('p');presetStatus.className='muted';presetStatus.setAttribute('role','status');
 presetPanel.append(presetLabel,presetChoice,presetPreview,presetStatus);volumeRow.after(presetPanel);
 const presetCopy={en:['Midnight soundtrack','Classic chime','Auld Lang Syne (1796) · bells','New Year’s Day (1757) · folk','A Happy New Year (1875) · soft','Spoken greeting + chime','Custom audio','Preview selected sound','Stop preview','Device voice unavailable; chime only.','Could not play audio.'],uk:['Звук опівночі','Класичний дзвін','Auld Lang Syne (1796) · дзвони','New Year’s Day (1757) · фолк','A Happy New Year (1875) · ніжна мелодія','Голосове привітання й дзвін','Власне аудіо','Прослухати вибраний звук','Зупинити','Голос пристрою недоступний; лише дзвін.','Не вдалося відтворити звук.'],ru:['Звук в полночь','Классический звон','Auld Lang Syne (1796) · колокольчики','New Year’s Day (1757) · фолк','A Happy New Year (1875) · нежная мелодия','Голосовое поздравление и звон','Своя аудиозапись','Прослушать выбранный звук','Остановить','Голос устройства недоступен; только звон.','Не удалось воспроизвести звук.'],hr:['Zvuk u ponoć','Klasično zvono','Auld Lang Syne (1796) · zvona','New Year’s Day (1757) · folk','A Happy New Year (1875) · nježno','Glasovna čestitka i zvono','Vlastiti zvuk','Poslušaj odabrani zvuk','Zaustavi','Glas nije dostupan; samo zvono.','Zvuk nije moguće reproducirati.']};
-let selectedPreset=read('preset')==='custom'?'custom':validPreset(read('preset')),presetPlayback=null,presetTimer=null,presetRevision=0;
+let selectedPreset=read('preset')==='custom'?'custom':validPreset(read('preset')),presetPlayback=false,presetRevision=0,presetMedia=null,presetMediaId='',presetURL='';
 function renderPresets(){const t=presetCopy[lang]||presetCopy.en;presetLabel.textContent=t[0];const ids=[...Object.keys(presets),'custom'];presetChoice.replaceChildren(...ids.map((id,i)=>{const o=new Option(t[i+1],id);if(id==='custom')o.disabled=!recordingMedia;return o}));presetChoice.value=selectedPreset==='custom'&&!recordingMedia?'chime':selectedPreset;presetPreview.textContent=presetPlayback||recordingSource?t[8]:t[7]}
-function setPreset(id){stopPreset();stopRecording();selectedPreset=id==='custom'&&recordingMedia?'custom':validPreset(id);save('preset',selectedPreset);renderPresets()}
-function stopPreset(){++presetRevision;clearTimeout(presetTimer);if(presetPlayback)presetPlayback.stop();presetPlayback=null;try{window.speechSynthesis?.cancel()}catch{}renderPresets()}
-function playPreset(id){stopPreset();if(!audio||audio.state!=='running'||!soundGain)return false;const version=++presetRevision;presetPlayback=schedulePreset(audio,soundGain,id);presetStatus.textContent='';
+function getPresetMedia(id){id=validPreset(id);if(presetMedia&&presetMediaId===id)return presetMedia;
+ if(presetMedia){presetMedia.pause();presetMedia.removeAttribute('src');presetMedia.load();presetMedia.remove();URL.revokeObjectURL(presetURL)}
+ const media=new Audio();presetURL=URL.createObjectURL(new Blob([makePresetWave(id)],{type:'audio/wav'}));media.id='midnightPresetAudio';media.hidden=true;media.preload='auto';media.src=presetURL;media.volume=soundVolume/100;document.body.append(media);media.load();
+ presetMedia=media;presetMediaId=id;media.addEventListener('ended',()=>{if(media===presetMedia){presetPlayback=false;renderPresets()}});return media}
+function setPreset(id){stopPreset();stopRecording();selectedPreset=id==='custom'&&recordingMedia?'custom':validPreset(id);save('preset',selectedPreset);renderPresets();if(sound&&selectedPreset!=='custom')void primePreset(selectedPreset)}
+function stopPreset(){++presetRevision;presetPlayback=false;if(presetMedia){presetMedia.pause();if(presetMedia.readyState)presetMedia.currentTime=0;presetMedia.muted=false}try{window.speechSynthesis?.cancel()}catch{}renderPresets()}
+async function primePreset(id){stopPreset();const media=getPresetMedia(id),version=++presetRevision;media.muted=true;
+ try{await media.play();if(version===presetRevision){media.pause();media.currentTime=0;media.muted=false}return true}catch{if(version===presetRevision)media.muted=false;return false}}
+async function playPreset(id){stopPreset();const media=getPresetMedia(id),version=++presetRevision;media.volume=soundVolume/100;presetPlayback=true;presetStatus.textContent='';renderPresets();
+ try{await media.play()}catch{if(version===presetRevision){presetPlayback=false;presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10];renderPresets()}return false}if(version!==presetRevision)return false;
  if(id==='greeting'){try{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error();const line=new SpeechSynthesisUtterance(tr('wish'));line.lang=({en:'en-US',uk:'uk-UA',ru:'ru-RU',hr:'hr-HR'})[lang];line.volume=soundVolume/100;line.rate=.92;line.onerror=()=>{if(version===presetRevision)presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[9]};window.speechSynthesis.speak(line)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[9]}}
- presetTimer=setTimeout(()=>{if(version===presetRevision){presetPlayback=null;renderPresets()}},Math.ceil(presetPlayback.duration*1000));renderPresets();return true
+ return true
 }
 presetChoice.onchange=()=>setPreset(presetChoice.value);
-presetPreview.onclick=async()=>{if(presetPlayback||recordingSource){stopPreset();stopRecording();return}if(selectedPreset==='custom'&&recordingMedia){await startRecording();return}try{if(!await enableAudio())throw Error();playPreset(selectedPreset)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]}};
+presetPreview.onclick=async()=>{if(presetPlayback||recordingSource){stopPreset();stopRecording();return}if(selectedPreset==='custom'&&recordingMedia){await startRecording();return}await playPreset(selectedPreset)};
 function renderRecording(){
  const t=recordingCopy[lang]||recordingCopy.en;renderPresets();
  recordingLabel.textContent=t[0];recordingHint.textContent=t[1];recordingPreview.textContent=recordingSource?t[3]:t[2];recordingRemove.textContent=t[4];
@@ -229,9 +236,9 @@ $('sound').onchange=async e=>{
   try{await media.play();if(revision===playRevision){media.pause();media.currentTime=0;media.muted=false}}catch{if(revision===playRevision){media.muted=false;recordingStatus=9;renderRecording()}}
   void backup;return;
  }
- try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
+ try{if(!await primePreset(selectedPreset))throw new Error('playback')}catch{sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
 };
-function builtInChime(){playPreset('chime')}
+function builtInChime(){if(audio?.state==='running'&&soundGain)schedulePreset(audio,soundGain,'chime');else void playPreset('chime')}
 function chime(){if(!sound)return;if(selectedPreset==='custom'&&recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}playPreset(selectedPreset)}
 $('demo').onclick=()=>{demoStart=Date.now();demoEnd=demoStart+10000;lastCelebration='';closeMenu();tick()};$('share').onclick=async()=>{const u=selectionURL(true);try{await navigator.clipboard.writeText(u.href);$('status').textContent=tr('copied')}catch{history.replaceState(null,'',u);$('status').textContent=tr('copyFail')}};
 
