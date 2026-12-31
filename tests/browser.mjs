@@ -18,7 +18,7 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>document.querySelector('#hours').textContent!=='--');
  assert.equal(await page.locator('#year').textContent(),'2027');
  assert.match(await page.locator('#place').textContent(),/Vancouver/);
- assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://newyear.kramarenko.info/');
+ assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://bigmoment.app/');
  assert.ok(await page.locator('meta[name=description]').getAttribute('content'));
  await page.screenshot({path:'artifacts/'+name+'.png'});
  await page.locator('#menuOpen').click();
