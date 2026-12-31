@@ -57,3 +57,11 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 @media (orientation:portrait){body[data-scene="madrid"] .scene{background-image:url('/images/panoramas/madrid.jpg');}}
 
 @media (orientation:landscape){body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris-landscape.jpg');}body[data-scene="london"] .scene{background-image:url('/images/panoramas/london-landscape.jpg');}}
+
+@media (orientation:portrait){body[data-scene="canada"] .scene{background-image:url('/images/panoramas/canada-portrait.jpg');}}
+
+@media (orientation:landscape){body[data-scene="canada"] .scene{background-image:url('/images/panoramas/canada-landscape.jpg');}}
+
+@media (orientation:portrait){body[data-scene="usa"] .scene{background-image:url('/images/panoramas/usa-portrait.jpg');}}
+
+@media (orientation:landscape){body[data-scene="usa"] .scene{background-image:url('/images/panoramas/usa-landscape.jpg');}}
