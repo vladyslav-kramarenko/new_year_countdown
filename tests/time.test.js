@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {midnightUTC,civilParts,stateAt,splitSeconds,offsetLabel} from '../public/time.js';
+import {zones} from '../public/zones.js';
+const at=(s)=>Date.parse(s);
+for(const [zone,expected] of [['Europe/Kyiv','2026-12-31T22:00:00Z'],['Europe/Zagreb','2026-12-31T23:00:00Z'],['America/Vancouver','2027-01-01T07:00:00Z'],['America/Toronto','2027-01-01T05:00:00Z'],['America/St_Johns','2027-01-01T03:30:00Z'],['Asia/Kathmandu','2026-12-31T18:15:00Z'],['Pacific/Chatham','2026-12-31T10:15:00Z'],['Pacific/Kiritimati','2026-12-31T10:00:00Z']])test(`${zone} midnight and rollover`,()=>{const target=midnightUTC(2027,zone);assert.equal(target,at(expected));assert.equal(stateAt(target-1000,zone).remaining,1);assert.equal(stateAt(target-1000,zone).celebrating,false);assert.equal(stateAt(target,zone).celebrating,true);assert.equal(stateAt(target,zone).year,2027);assert.equal(stateAt(target+86400000,zone).year,2028)});
+test('BC permanent time correct with explicit override',()=>{assert.equal(offsetLabel(at('2026-12-31T12:00:00Z'),'America/Vancouver'),'UTC−7:00');assert.equal(civilParts(at('2027-01-01T07:00:00Z'),'America/Vancouver').hour,0)});
+test('country dataset',()=>{assert.deepEqual(zones.UA,['Europe/Kyiv']);assert.deepEqual(zones.HR,['Europe/Zagreb']);assert.ok(zones.CA.includes('America/Toronto'));assert.ok(Object.keys(zones).length>240)});
+test('split days and time',()=>assert.deepEqual(splitSeconds(90061),{days:1,hours:1,minutes:1,seconds:1}));
+for(const [zone,expected] of [['America/Edmonton','2027-01-01T06:00:00Z'],['America/Yellowknife','2027-01-01T06:00:00Z'],['America/Inuvik','2027-01-01T06:00:00Z'],['America/Winnipeg','2027-01-01T05:00:00Z'],['America/Rainy_River','2027-01-01T05:00:00Z'],['America/Regina','2027-01-01T06:00:00Z'],['America/Whitehorse','2027-01-01T07:00:00Z']])test(`${zone} current Canadian time rules`,()=>assert.equal(midnightUTC(2027,zone),at(expected)));
