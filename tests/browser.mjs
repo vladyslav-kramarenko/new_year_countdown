@@ -2,6 +2,10 @@ import { chromium, firefox } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 await mkdir('artifacts', {recursive:true});
+// Original silent PCM WAV fixture to exercise browser decoding and storage.
+const rate=16000,samples=rate*10,wav=Buffer.alloc(44+samples*2);
+wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(samples*2,40);
+
 for (const [name, engine, viewport] of [
  ['chromium-desktop',chromium,{width:1366,height:768}],
  ['chromium-mobile',chromium,{width:390,height:844}],
@@ -80,9 +84,30 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>document.body.dataset.scene==='kyiv');
  assert.match(await page.locator('#place').textContent(),/Київ/);
  await page.locator('#menuOpen').click();
+ await page.locator('#recordingFile').setInputFiles({name:'midnight-test.wav',mimeType:'audio/wav',buffer:wav});
+ await page.waitForFunction(()=>!document.querySelector('#recordingPreview').disabled);
+ assert.match(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
+ // Ensure the local recording survives a reload.
+ await page.reload();
+ await page.waitForFunction(()=>!document.querySelector('#recordingPreview').disabled);
+ await page.locator('#menuOpen').click();
+ assert.match(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
+ await page.locator('#recordingPreview').click();
+ await page.waitForFunction(()=>document.querySelector('#recordingPreview').textContent==='Зупинити');
+ await page.locator('#recordingPreview').click();
+ await page.waitForFunction(()=>document.querySelector('#recordingPreview').textContent==='Прослухати');
+ await page.locator('#sound').check();
  await page.locator('#demo').click();
  await page.clock.fastForward(11000);
  assert.ok(await page.locator('#wish').isVisible());
+ await page.locator('#menuOpen').click();
+ assert.equal(await page.locator('#recordingPreview').textContent(),'Зупинити');
+ await page.locator('#recordingRemove').click();
+ await page.waitForFunction(()=>document.querySelector('#recordingInfo').textContent==='Стандартний дзвін');
+ await page.locator('#done').click();
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#recordingPreview').disabled);
+ assert.doesNotMatch(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
  await page.clock.fastForward(33000);
  assert.ok(await page.locator('#timer').isVisible());
  assert.deepEqual(errors,[]);
