@@ -71,7 +71,7 @@ function explode(r){
 }
 function clearEffects(){particles=[];rockets.length=0;ctx?.clearRect(0,0,w,h)}
 document.addEventListener('pointerdown',e=>{
- if(!animate||dialog.open||e.button!==0||e.target.closest('button,a,input,select,label,dialog,[role="button"]'))return;
+ if(!animate||preferences.fireworks==='off'||dialog.open||e.button!==0||e.target.closest('button,a,input,select,label,dialog,[role="button"]'))return;
  burst(false,e.clientX,e.clientY);
 });
 function drawFireworks(delta,t){
@@ -98,16 +98,16 @@ function drawFireworks(delta,t){
  }
  particles=particles.filter(p=>p.life>0).concat(spawned).slice(-3200);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
 }
-function frame(t){requestAnimationFrame(frame);if(!ctx||!animate||document.hidden||t-lastFrame<15)return;const delta=Math.min(2,(t-lastFrame)/16.67);lastFrame=t;ctx.clearRect(0,0,w,h);for(const s of stars){ctx.globalAlpha=.14+.22*(Math.sin(t/1800+s.phase)+1)/2;ctx.fillStyle='#fff8de';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;for(const s of snow){s.y=(s.y+s.speed*delta)%h;s.x+=Math.sin(t/3000+s.phase)*.12*delta;if(s.x<0)s.x=w;else if(s.x>w)s.x=0;ctx.globalAlpha=.14+.12*s.r;ctx.fillStyle='#f9e8cc';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;if(t<celebrateUntil&&t-lastBurst>420){burst();lastBurst=t}else if(t>celebrateUntil&&t-lastAmbient>11000){burst(true);lastAmbient=t}drawFireworks(delta,t)}
+function frame(t){requestAnimationFrame(frame);if(!ctx||!animate||document.hidden||t-lastFrame<15)return;const delta=Math.min(2,(t-lastFrame)/16.67);lastFrame=t;ctx.clearRect(0,0,w,h);for(const s of stars){ctx.globalAlpha=.14+.22*(Math.sin(t/1800+s.phase)+1)/2;ctx.fillStyle='#fff8de';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;for(const s of snow){s.y=(s.y+s.speed*delta)%h;s.x+=Math.sin(t/3000+s.phase)*.12*delta;if(s.x<0)s.x=w;else if(s.x>w)s.x=0;ctx.globalAlpha=.14+.12*s.r;ctx.fillStyle='#f9e8cc';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;const intensity={relaxed:[18000,1100],festive:[7000,420],grand:[1300,180]}[preferences.fireworks];if(intensity){if(t<celebrateUntil&&t-lastBurst>intensity[1]){burst();lastBurst=t}else if(t>celebrateUntil&&t-lastAmbient>intensity[0]){burst(true);lastAmbient=t}}drawFireworks(delta,t)}
 function applyPreferences(){
  document.body.dataset.theme=preferences.theme;
  document.body.style.setProperty('--personal-scale',preferences.scale/100);
- $('themeChoice').value=preferences.theme;$('sceneChoice').value=preferences.scene;$('timerScale').value=preferences.scale;$('customGreeting').value=preferences.greeting;
+ $('fireworksChoice').value=preferences.fireworks;$('themeChoice').value=preferences.theme;$('sceneChoice').value=preferences.scene;$('timerScale').value=preferences.scale;$('customGreeting').value=preferences.greeting;
  $('wish').textContent=preferences.greeting||tr('wish');
  renderSelection();
 }
-function changePreferences(next){preferences=normalize(next);try{persist(localStorage,preferences);$('prefStatus').textContent='';}catch{$('prefStatus').textContent='Settings could not be saved on this device.'}applyPreferences()}
-for(const [id,key] of [['themeChoice','theme'],['sceneChoice','scene'],['timerScale','scale'],['customGreeting','greeting']])$(id).addEventListener('input',e=>changePreferences({...preferences,[key]:key==='scale'?Number(e.target.value):e.target.value}));
+function changePreferences(next){preferences=normalize(next);if(preferences.fireworks==='off'){particles=[];rockets.length=0;}try{persist(localStorage,preferences);$('prefStatus').textContent='';}catch{$('prefStatus').textContent='Settings could not be saved on this device.'}applyPreferences()}
+for(const [id,key] of [['fireworksChoice','fireworks'],['themeChoice','theme'],['sceneChoice','scene'],['timerScale','scale'],['customGreeting','greeting']])$(id).addEventListener('input',e=>changePreferences({...preferences,[key]:key==='scale'?Number(e.target.value):e.target.value}));
 $('exportPrefs').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(preferences,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='midnight-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('importPrefs').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>65536)throw Error();changePreferences(normalize(JSON.parse(await f.text())))}catch{$('prefStatus').textContent='Invalid or unsupported settings file.'}finally{e.target.value=''}};
 $('resetPrefs').onclick=()=>{if(confirm('Reset appearance to defaults?'))changePreferences({...defaults})};
