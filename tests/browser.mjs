@@ -156,7 +156,7 @@ for (const [name, engine, viewport] of [
  await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='true');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='false');
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFull');
- await page.keyboard.press('Enter');await page.waitForFunction(()=>!!document.fullscreenElement);
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>!!document.fullscreenElement&&document.activeElement.id==='quickFull'&&document.querySelector('#quickFull').getAttribute('aria-pressed')==='true');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>!document.fullscreenElement);
  await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
  assert.equal(await page.evaluate(()=>document.activeElement.id),'menuOpen');

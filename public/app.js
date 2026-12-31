@@ -131,7 +131,8 @@ $('country').onchange=e=>{const cc=e.target.value;clearCountrySearch();choose(ci
 const dialog=$('settings');function closeMenu(){clearCountrySearch();if(dialog.open){if(dialog.close)dialog.close();else{dialog.removeAttribute('open');dialog.dispatchEvent(new Event('close'))}}$('menuOpen').focus()}
 $('menuOpen').onclick=()=>{ $('status').textContent='';if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');$('menuOpen').setAttribute('aria-expanded','true');$('closeMenu').focus()};$('closeMenu').onclick=closeMenu;$('done').onclick=closeMenu;dialog.addEventListener('close',()=>{$('menuOpen').setAttribute('aria-expanded','false');$('menuOpen').focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}});
 function updateFull(){const label=tr(document.fullscreenElement?'exit':'fullscreen');$('full').textContent=label;quickFull.setAttribute('aria-label',label);quickFull.title=label;quickFull.setAttribute('aria-pressed',String(!!document.fullscreenElement));quickFull.querySelector('.quick-label').textContent=quickCopy[lang][document.fullscreenElement?3:0]}
-async function toggleFullscreen(){const wasOpen=dialog.open;try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{throw Error('unavailable')}if(wasOpen)closeMenu();else quickFull.focus({preventScroll:true})}catch{if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('fullFail');$('status').scrollIntoView({block:'nearest'})}updateFull()}$('full').onclick=toggleFullscreen;document.addEventListener('fullscreenchange',()=>{updateFull();if(document.fullscreenElement)keepAwake();else releaseAwake()});
+let fullscreenTransition=false;
+async function toggleFullscreen(){if(fullscreenTransition)return;fullscreenTransition=true;const wasOpen=dialog.open;try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{throw Error('unavailable')}if(wasOpen)closeMenu();else quickFull.focus({preventScroll:true})}catch{if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('fullFail');$('status').scrollIntoView({block:'nearest'})}finally{fullscreenTransition=false;updateFull()}}$('full').onclick=toggleFullscreen;document.addEventListener('fullscreenchange',()=>{updateFull();if(document.fullscreenElement)keepAwake();else releaseAwake()});
 $('motion').checked=animate;$('motion').onchange=e=>{animate=e.target.checked;save('motion',animate);if(!animate)clearEffects()};
 // Keep a user recording on this device; it takes priority over the built-in chime.
 const recordingCopy={
@@ -226,8 +227,9 @@ recordingRemove.onclick=async()=>{
  const revision=++recordingRevision;clearRecordingMedia();if(selectedPreset==='custom'){selectedPreset='chime';save('preset','chime')}recordingName='';recordingStatus=10;renderRecording();
  try{await removeRecording();if(revision===recordingRevision){recordingStatus=5;renderRecording()}}catch{if(revision===recordingRevision){recordingStatus=11;renderRecording()}}
 };
+let soundToggleRevision=0;
 $('sound').onchange=async e=>{
- sound=e.target.checked;updateQuickSound();if(!sound){stopPreset();stopRecording();updateQuickSound();return}
+ const toggleRevision=++soundToggleRevision;sound=e.target.checked;updateQuickSound();if(!sound){stopPreset();stopRecording();updateQuickSound();return}
  if(recordingMedia&&selectedPreset==='custom'){
   // Prime this media element within the actual user gesture, silently; this
   // enables delayed playback on browsers with gesture/autoplay restrictions.
@@ -236,7 +238,7 @@ $('sound').onchange=async e=>{
   try{await media.play();if(revision===playRevision){media.pause();media.currentTime=0;media.muted=false}}catch{if(revision===playRevision){media.muted=false;recordingStatus=9;renderRecording()}}
   void backup;return;
  }
- try{if(!await primePreset(selectedPreset))throw new Error('playback')}catch{sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
+ try{const primed=await primePreset(selectedPreset);if(toggleRevision!==soundToggleRevision||!sound)return;if(!primed)throw new Error('playback')}catch{if(toggleRevision!==soundToggleRevision||!sound)return;sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
 };
 function builtInChime(){if(audio?.state==='running'&&soundGain)schedulePreset(audio,soundGain,'chime');else void playPreset('chime')}
 function chime(){if(!sound)return;if(selectedPreset==='custom'&&recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}playPreset(selectedPreset)}
