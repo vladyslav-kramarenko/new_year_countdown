@@ -1,3 +1,4 @@
+import { remoteWords } from './i18n.js';
 // Directional navigation for TVs and ordinary keyboard users. Native text/range
 // editing is preserved; lists get an explicit OK-to-open picker in remote mode.
 const focusable='button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),[tabindex="0"]';
@@ -16,7 +17,7 @@ export function destination(rect, candidates, direction){
 export function setupRemote({dialog,menu,closeMenu,language}){
  let remote=/SmartTV|SMART-TV|Tizen|Web0S|WebOS|HbbTV|NetCast|Viera|BRAVIA|AFT[A-Z0-9]|GoogleTV|Android TV/i.test(navigator.userAgent);
  let picker=null,source=null;
- const words={en:['Choose','Back'],uk:['Вибрати','Назад'],ru:['Выбрать','Назад'],hr:['Odaberi','Natrag']};
+ const words=remoteWords;
  function focus(e){if(!e)return;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}
  function changeMode(value){remote=value;document.body.classList.toggle('remote-navigation',value)}
  function hidePicker(){if(!picker)return;const s=source;picker.remove();picker=source=null;focus(s)}

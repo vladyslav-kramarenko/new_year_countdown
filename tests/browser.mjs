@@ -168,6 +168,15 @@ for (const [name, engine, viewport] of [
  await page.keyboard.press('Enter');assert.equal(await page.locator('html').getAttribute('lang'),'uk');assert.equal(await page.evaluate(()=>document.activeElement.id),'lang');assert.equal(await page.locator('#langCode').textContent(),'УКР');
  await page.keyboard.press('Enter');await page.keyboard.press('ArrowUp');await page.keyboard.press('Enter');
  assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.equal(await page.evaluate(()=>document.activeElement.id),'lang');
+ await page.keyboard.press('Enter');for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown');
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'fr');await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('lang'),'fr');assert.equal(await page.locator('#langCode').textContent(),'FR');
+ await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('lang'),'de');
+ await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('lang'),'es');
+ await page.keyboard.press('Enter');for(let i=0;i<6;i++)await page.keyboard.press('ArrowUp');await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFirework');
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickSound');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='true');
@@ -250,6 +259,28 @@ for(const timezoneId of ['America/Los_Angeles','America/Phoenix']){
    await page.setViewportSize({width,height});await fit(width+'x'+height);
   }
   await page.setViewportSize({width:320,height:500});
+  assert.equal(await page.locator('#lang option').count(),7);
+  for(const [lang,heading,wish,term,cc,volume,title,appearance] of [
+   ['fr','Compte à rebours du Nouvel An','Bonne année !','Allemagne','DE','Volume','Paramètres','Apparence'],
+   ['de','Neujahrs-Countdown','Frohes neues Jahr!','Österreich','AT','Lautstärke','Einstellungen','Darstellung'],
+   ['es','Cuenta atrás para Año Nuevo','¡Feliz Año Nuevo!','España','ES','Volumen','Ajustes','Apariencia']
+  ]){
+   await page.locator('#lang').selectOption(lang);
+   assert.equal(await page.locator('html').getAttribute('lang'),lang);
+   assert.equal(await page.locator('#langCode').textContent(),lang.toUpperCase());
+   assert.equal(await page.locator('#heading').textContent(),heading);
+   assert.equal(await page.locator('#wish').textContent(),wish);
+   assert.match(await page.locator('#place').textContent(),/Vancouver/);
+   await fit(lang+' compact');
+   await page.locator('#menuOpen').click();
+   assert.equal(await page.locator('#settingsTitle').textContent(),title);
+   assert.equal(await page.locator('label[for="soundVolume"]').textContent(),volume);
+   assert.equal(await page.locator('#fireworksChoice').evaluate(e=>e.closest('.section').querySelector('h3').textContent),appearance);
+   await page.locator('#countrySearch').fill(term);
+   assert.ok(await page.locator('#countryResults button[data-country="'+cc+'"]').isVisible());
+   await page.locator('#done').click();
+   await fit(lang+' settings close');
+  }
   await page.locator('#lang').selectOption('hr');
   assert.equal(await page.locator('#langCode').textContent(),'HR');
   await page.locator('#menuOpen').click();

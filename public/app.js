@@ -1,20 +1,16 @@
+import { translations,searchCopy,favoriteCopy,recordingCopy,volumeLabels,presetCopy,quickCopy,languageCodes,languageNames,speechLocales,appearanceCopy } from './i18n.js';
 import { defaults, normalize, load, persist } from './preferences.js';
 import { zones } from './zones.js';
 import { countrySearch } from './country-search.js';
 import { validateRecording, readRecording, writeRecording, removeRecording } from './recording.js';
-import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, cityLink } from './cities.js';
+import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, cityLink, cityShareLink } from './cities.js';
 import { civilParts, splitSeconds, offsetLabel } from './time.js';
 import { eventForRoute } from './events.js';
 import { setupRemote } from './remote.js';
 import { detectCity, findZone } from './location.js';
 import { presets, validPreset, schedulePreset, makePresetWave } from './sound-presets.js';
 const $=id=>document.getElementById(id);
-const translations={
- en:{brand:'MIDNIGHT',heading:'New Year Countdown',days:'Days',hours:'Hours',minutes:'Minutes',seconds:'Seconds',wish:'Happy New Year!',footer:'ONE WORLD · MANY MIDNIGHTS',settingsEyebrow:'Make it yours',settings:'Settings',location:'Location',country:'Country',city:'City',language:'Language',display:'Display',animation:'Fireworks & atmosphere',sound:'Midnight sound',fullscreen:'Enter full screen',exit:'Exit full screen',demo:'Rehearse midnight',share:'Copy countdown link',done:'Done',now:'Local time',demoLabel:'Midnight rehearsal',copied:'Link copied',copyFail:'Copy the link from your address bar.',fullFail:'Full screen is unavailable in this browser. Try your browser or TV’s full-screen mode.',local:'My time zone',open:'Open settings',close:'Close settings',soundFail:'Sound could not be enabled.',fallback:'If your device clock is incorrect, the countdown may be inaccurate.'},
- uk:{brand:'ПІВНІЧ',heading:'До Нового року',days:'Дні',hours:'Години',minutes:'Хвилини',seconds:'Секунди',wish:'З Новим роком!',footer:'ОДИН СВІТ · БАГАТО ПІВНОЧЕЙ',settingsEyebrow:'Налаштуй свято',settings:'Налаштування',location:'Місце',country:'Країна',city:'Місто',language:'Мова',display:'Екран',animation:'Феєрверки та атмосфера',sound:'Звук опівночі',fullscreen:'На весь екран',exit:'Вийти з повноекранного режиму',demo:'Репетиція опівночі',share:'Копіювати посилання',done:'Готово',now:'Місцевий час',demoLabel:'Репетиція опівночі',copied:'Посилання скопійовано',copyFail:'Скопіюйте посилання з адресного рядка.',fullFail:'Повноекранний режим недоступний у цьому браузері.',local:'Мій часовий пояс',open:'Відкрити налаштування',close:'Закрити налаштування',soundFail:'Не вдалося увімкнути звук.'},
- hr:{brand:'PONOĆ',heading:'Odbrojavanje do Nove godine',days:'Dani',hours:'Sati',minutes:'Minute',seconds:'Sekunde',wish:'Sretna Nova godina!',footer:'JEDAN SVIJET · MNOGO PONOĆI',settingsEyebrow:'Prilagodite proslavu',settings:'Postavke',location:'Lokacija',country:'Država',city:'Grad',language:'Jezik',display:'Zaslon',animation:'Vatromet i atmosfera',sound:'Zvuk u ponoć',fullscreen:'Cijeli zaslon',exit:'Izlaz iz cijelog zaslona',demo:'Proba ponoći',share:'Kopiraj poveznicu',done:'Gotovo',now:'Lokalno vrijeme',demoLabel:'Proba ponoći',copied:'Poveznica kopirana',copyFail:'Kopirajte poveznicu iz adresne trake.',fullFail:'Cijeli zaslon nije dostupan u ovom pregledniku.',local:'Moja vremenska zona',open:'Otvori postavke',close:'Zatvori postavke',soundFail:'Zvuk nije dostupan.'},
- ru:{brand:'ПОЛНОЧЬ',heading:'До Нового года',days:'Дни',hours:'Часы',minutes:'Минуты',seconds:'Секунды',wish:'С Новым годом!',footer:'ОДИН МИР · МНОГО ПОЛУНОЧЕЙ',settingsEyebrow:'Настрой праздник',settings:'Настройки',location:'Место',country:'Страна',city:'Город',language:'Язык',display:'Экран',animation:'Фейерверки и атмосфера',sound:'Звук в полночь',fullscreen:'На весь экран',exit:'Выйти из полноэкранного режима',demo:'Репетиция полуночи',share:'Копировать ссылку',done:'Готово',now:'Местное время',demoLabel:'Репетиция полуночи',copied:'Ссылка скопирована',copyFail:'Скопируйте ссылку из адресной строки.',fullFail:'Полноэкранный режим недоступен в этом браузере.',local:'Мой часовой пояс',open:'Открыть настройки',close:'Закрыть настройки',soundFail:'Не удалось включить звук.'}
-};
+
 const cityNames={uk:{Kyiv:'Київ',Zagreb:'Загреб',Vancouver:'Ванкувер',Toronto:'Торонто',Edmonton:'Едмонтон',Winnipeg:'Вінніпег',Halifax:'Галіфакс',Regina:'Реджайна',Whitehorse:'Вайтгорс',London:'Лондон',Paris:'Париж',Sydney:'Сідней',New_York:'Нью-Йорк',Los_Angeles:'Лос-Анджелес'},ru:{Kyiv:'Киев',Zagreb:'Загреб',Vancouver:'Ванкувер',Toronto:'Торонто',Edmonton:'Эдмонтон',Winnipeg:'Виннипег',Halifax:'Галифакс',Regina:'Реджайна',Whitehorse:'Уайтхорс',London:'Лондон',Paris:'Париж',Sydney:'Сидней',New_York:'Нью-Йорк',Los_Angeles:'Лос-Анджелес'}};
 const defaultCities={CA:'America/Vancouver',US:'America/New_York',AU:'Australia/Sydney',UA:'Europe/Kyiv',HR:'Europe/Zagreb',BR:'America/Sao_Paulo',RU:'Europe/Moscow',NZ:'Pacific/Auckland',MX:'America/Mexico_City',CN:'Asia/Shanghai'};
 const validZone=z=>{try{civilParts(Date.now(),z);return true}catch{return false}};
@@ -45,7 +41,8 @@ country=selectedCity.cc;zone=selectedCity.zone;
 if(explicitLocation){delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle}
 if(pageCity)delete document.body.dataset.pageScene;
 if(query.has('scene'))preferences=normalize({...preferences,scene:query.get('scene')});
-let lang=Object.hasOwn(translations,query.get('lang'))?query.get('lang'):document.body.dataset.pageLang|| (Object.hasOwn(translations,read('language'))?read('language'):(navigator.language||'en').slice(0,2));if(!Object.hasOwn(translations,lang))lang='en';
+const browserLanguage=(navigator.language||'en').slice(0,2);
+let lang=[query.get('lang'),read('language'),document.body.dataset.pageLang==='en'?null:document.body.dataset.pageLang,browserLanguage,document.body.dataset.pageLang,'en'].find(code=>Object.hasOwn(translations,code));
 let animate=read('motion')===null?!matchMedia('(prefers-reduced-motion: reduce)').matches:read('motion')==='true';
 let demoStart=null,demoEnd=null,lastCelebration='',currentDateKey='',audio=null,sound=false,lastTick=null,wakeLock=null;
 async function keepAwake(){if(!document.fullscreenElement||document.hidden||!navigator.wakeLock)return;try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
@@ -56,9 +53,25 @@ function cityName(city){const name=cityLabel(city,lang);return city.names[lang]?
 function flag(cc){return [...cc].map(c=>String.fromCodePoint(127397+c.charCodeAt(0))).join('')}
 function placeName(){return `${cityName(selectedCity)}, ${countryName(country)}`}
 function automaticScene(){return document.body.dataset.pageScene||selectedCity.scene}
-function selectionURL(share=false){const active=eventForRoute(Date.now(),zone,pinnedEvent)?.event;return cityLink(new URL(isHome&&!share?'/':active?.path||'/new-year/',location.origin),selectedCity,lang,preferences.scene==='auto'&&document.body.dataset.pageScene?automaticScene():preferences.scene)}
-function refreshTranslations(){document.documentElement.lang=lang;updateQuickSound();renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=document.body.dataset.pageTitle||tr('heading');$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateQuickLanguage();updateFull();renderCountries();renderSelection();currentDateKey='';}
-const searchCopy={en:['Search countries','Type a country name','No matching countries','Matching countries'],uk:['Пошук країни','Введіть назву країни','Країн не знайдено','Знайдено країн'],ru:['Поиск страны','Введите название страны','Страны не найдены','Найдено стран'],hr:['Pretraži države','Upišite naziv države','Nema rezultata','Pronađene države']};
+function selectionURL(share=false){const active=eventForRoute(Date.now(),zone,pinnedEvent)?.event,path=active?.path||'/new-year/',scene=preferences.scene==='auto'&&document.body.dataset.pageScene?automaticScene():preferences.scene;return share?cityShareLink(location.origin,selectedCity,lang,scene,path):cityLink(new URL(isHome?'/':path,location.origin),selectedCity,lang,scene)}
+function displayHeading(){return document.body.dataset.pageLang===lang&&document.body.dataset.pageTitle?document.body.dataset.pageTitle:tr('heading')}
+function renderAppearanceLabels(){
+ const c=appearanceCopy[lang]||appearanceCopy.en;
+ const section=$('fireworksChoice').closest('.section');section.querySelector('h3').textContent=c.title;
+ for(const [id,key] of [['fireworksChoice','fireworks'],['themeChoice','style'],['sceneChoice','panorama'],['timerScale','timerSize'],['customGreeting','customGreeting'],['importPrefs','importPrefs']])section.querySelector('label[for="'+id+'"]').textContent=c[key];
+ $('exportPrefs').textContent=c.exportPrefs;$('resetPrefs').textContent=c.resetPrefs;$('timer').setAttribute('aria-label',c.timerAria);
+ for(const o of $('fireworksChoice').options)o.textContent=c.fireworkOptions[o.value]||o.textContent;
+ for(const o of $('themeChoice').options)o.textContent=c.themeOptions[o.value]||o.textContent;
+ const sceneCities={vancouver:'CA',kyiv:'UA',kharkiv:'UA',paris:'FR',vienna:'AT',krakow:'PL',madrid:'ES',london:'GB',zagreb:'HR',toronto:'CA','new-york':'US',rome:'IT',prague:'CZ'};
+ const sceneCountries={canada:'CA',usa:'US',israel:'IL',russia:'RU'};
+ for(const o of $('sceneChoice').options){
+  if(o.value==='auto'||o.value==='world')o.textContent=c[o.value];
+  else if(sceneCities[o.value]){const city=cityById(sceneCities[o.value],o.value);if(city)o.textContent=cityName(city)}
+  else if(sceneCountries[o.value])o.textContent=countryName(sceneCountries[o.value]);
+ }
+}
+function refreshTranslations(){document.documentElement.lang=lang;updateQuickSound();renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=displayHeading();$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateQuickLanguage();updateFull();renderAppearanceLabels();renderCountries();renderSelection();currentDateKey='';}
+
 const searchBox=document.createElement('div');searchBox.className='country-search';
 const searchInput=document.createElement('input');searchInput.type='search';searchInput.id='countrySearch';searchInput.autocomplete='off';searchInput.setAttribute('aria-controls','countryResults');
 const resultBox=document.createElement('div');resultBox.id='countryResults';resultBox.className='country-results';resultBox.hidden=true;
@@ -102,7 +115,7 @@ function favoriteThumb(city,scene){
 function renderFavorites(){
  const focused=document.activeElement;const previousTile=focused?.closest('#favoriteDock button');const previousCity=previousTile?.dataset.city;const previousQuick=focused?.closest('#quick button');const previousQuickIndex=previousQuick?Array.from($('quick').querySelectorAll('button')).indexOf(previousQuick):-1;
  const quick=$('quick');quick.replaceChildren();favoriteDock.replaceChildren();
- const labels={en:['Favorites','Add current location','Remove favorite'],uk:['Обране','Додати поточне місце','Видалити з обраного'],hr:['Omiljeno','Dodaj lokaciju','Ukloni lokaciju'],ru:['Избранное','Добавить место','Удалить из избранного']}[lang]||['Favorites','Add current location','Remove favorite'];
+ const labels=favoriteCopy[lang]||favoriteCopy.en;
  favoriteDock.setAttribute('aria-label',labels[0]);if(isHome)$('homeEventLink').textContent=tr('heading');
  const heading=document.createElement('div');heading.className='favorite-heading';heading.textContent=labels[0];quick.append(heading);
  const button=(label,action,active=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(active));b.onclick=action;return b};
@@ -146,16 +159,11 @@ let fullscreenTransition=false;
 async function toggleFullscreen(){if(fullscreenTransition)return;fullscreenTransition=true;const wasOpen=dialog.open;try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{throw Error('unavailable')}if(wasOpen)closeMenu();else quickFull.focus({preventScroll:true})}catch{if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('fullFail');$('status').scrollIntoView({block:'nearest'})}finally{fullscreenTransition=false;updateFull()}}$('full').onclick=toggleFullscreen;document.addEventListener('fullscreenchange',()=>{updateFull();if(document.fullscreenElement)keepAwake();else releaseAwake()});
 $('motion').checked=animate;$('motion').onchange=e=>{animate=e.target.checked;save('motion',animate);if(!animate)clearEffects()};
 // Keep a user recording on this device; it takes priority over the built-in chime.
-const recordingCopy={
- en:['Custom midnight audio','Choose an audio file (up to 50 MB). Stored only on this device.','Preview','Stop','Remove','Using built-in chime','Ready — enable midnight sound to play it at midnight.','Recording could not be decoded. Choose a supported audio file under 50 MB.','Ready for this visit only — browser storage is unavailable.','Could not play audio. Try enabling sound again.','Loading recording…','Could not remove the saved recording; try again.'],
- uk:['Власний звук опівночі','Оберіть аудіофайл (до 50 МБ). Зберігається лише на цьому пристрої.','Прослухати','Зупинити','Видалити','Стандартний дзвін','Готово — увімкніть звук опівночі для відтворення.','Не вдалося прочитати аудіо. Оберіть підтримуваний файл до 50 МБ.','Доступно лише зараз — сховище браузера недоступне.','Не вдалося відтворити звук. Спробуйте увімкнути звук знову.','Завантаження запису…','Не вдалося видалити збережений запис. Спробуйте знову.'],
- ru:['Своя аудиозапись на полночь','Выберите аудиофайл (до 50 МБ). Хранится только на этом устройстве.','Прослушать','Остановить','Удалить','Стандартный звон','Готово — включите звук в полночь для воспроизведения.','Не удалось прочитать аудио. Выберите поддерживаемый файл до 50 МБ.','Запись доступна только на время визита — хранилище браузера недоступно.','Не удалось воспроизвести звук. Попробуйте включить звук снова.','Загрузка записи…','Не удалось удалить сохранённую запись. Попробуйте снова.'],
- hr:['Vlastiti zvuk u ponoć','Odaberite audio datoteku (do 50 MB). Sprema se samo na ovom uređaju.','Poslušaj','Zaustavi','Ukloni','Zadano zvono','Spremno — uključite zvuk u ponoć.','Audio se ne može učitati. Odaberite podržanu datoteku do 50 MB.','Dostupno samo tijekom ovog posjeta — pohrana nije dostupna.','Reprodukcija nije moguća. Ponovno uključite zvuk.','Učitavanje snimke…','Brisanje nije uspjelo. Pokušajte ponovno.']
-};
+
 let recordingMedia=null,recordingURL='',recordingName='',recordingSource=false,recordingStatus=5,recordingRevision=0,playRevision=0,soundGain=null;
 const savedVolume=read('volume');
 let soundVolume=savedVolume===null?70:Math.max(0,Math.min(100,Number(savedVolume)||0));
-const volumeLabels={en:'Volume',uk:'Гучність',ru:'Громкость',hr:'Glasnoća'};
+
 const volumeRow=document.createElement('div');volumeRow.className='sound-volume';
 const volumeLabel=document.createElement('label');volumeLabel.htmlFor='soundVolume';
 const volumeValue=document.createElement('output');volumeValue.htmlFor='soundVolume';volumeValue.id='soundVolumeValue';
@@ -178,7 +186,7 @@ const presetChoice=document.createElement('select');presetChoice.id='presetChoic
 const presetPreview=document.createElement('button');presetPreview.id='presetPreview';presetPreview.type='button';presetPreview.className='action';
 const presetStatus=document.createElement('p');presetStatus.className='muted';presetStatus.setAttribute('role','status');
 presetPanel.append(presetLabel,presetChoice,presetPreview,presetStatus);volumeRow.after(presetPanel);
-const presetCopy={en:['Midnight soundtrack','Classic chime','Auld Lang Syne · brass orchestra','Auld Lang Syne · synthwave','Auld Lang Syne · lo-fi','Christmas Day · winter ambience','Spoken greeting + chime','Custom audio','Preview selected sound','Stop preview','Device voice unavailable; chime only.','Could not play audio.'],uk:['Звук опівночі','Класичний дзвін','Auld Lang Syne · духовий оркестр','Auld Lang Syne · синтвейв','Auld Lang Syne · лоу-фай','Christmas Day · зимова атмосфера','Голосове привітання й дзвін','Власне аудіо','Прослухати вибраний звук','Зупинити','Голос пристрою недоступний; лише дзвін.','Не вдалося відтворити звук.'],ru:['Звук в полночь','Классический звон','Auld Lang Syne · духовой оркестр','Auld Lang Syne · синтвейв','Auld Lang Syne · лоу-фай','Christmas Day · зимняя атмосфера','Голосовое поздравление и звон','Своя аудиозапись','Прослушать выбранный звук','Остановить','Голос устройства недоступен; только звон.','Не удалось воспроизвести звук.'],hr:['Zvuk u ponoć','Klasično zvono','Auld Lang Syne · puhački orkestar','Auld Lang Syne · synthwave','Auld Lang Syne · lo-fi','Christmas Day · zimski ugođaj','Glasovna čestitka i zvono','Vlastiti zvuk','Poslušaj odabrani zvuk','Zaustavi','Glas nije dostupan; samo zvono.','Zvuk nije moguće reproducirati.']};
+
 let selectedPreset=read('preset')==='custom'?'custom':validPreset(read('preset')||'orchestra'),presetPlayback=false,presetRevision=0,presetMedia=null,presetMediaId='',presetURL='';
 function renderPresets(){const t=presetCopy[lang]||presetCopy.en;presetLabel.textContent=t[0];const ids=[...Object.keys(presets),'custom'];presetChoice.replaceChildren(...ids.map((id,i)=>{const o=new Option(t[i+1],id);if(id==='custom')o.disabled=!recordingMedia;return o}));presetChoice.value=selectedPreset==='custom'&&!recordingMedia?'chime':selectedPreset;presetPreview.textContent=presetPlayback||recordingSource?t[9]:t[8]}
 function getPresetMedia(id){id=validPreset(id);if(presetMedia&&presetMediaId===id)return presetMedia;
@@ -191,7 +199,7 @@ async function primePreset(id){stopPreset();const media=getPresetMedia(id),versi
  try{await media.play();if(version===presetRevision){media.pause();media.currentTime=0;media.muted=false}return true}catch{if(version===presetRevision)media.muted=false;return false}}
 async function playPreset(id,fallback=false){stopPreset();const media=getPresetMedia(id),version=++presetRevision;media.volume=soundVolume/100;presetPlayback=true;presetStatus.textContent='';renderPresets();
  try{await media.play()}catch{if(version===presetRevision){presetPlayback=false;presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[11];renderPresets();if(fallback&&sound&&id!=='chime')builtInChime()}return false}if(version!==presetRevision)return false;
- if(id==='greeting'){try{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error();const line=new SpeechSynthesisUtterance(tr('wish'));line.lang=({en:'en-US',uk:'uk-UA',ru:'ru-RU',hr:'hr-HR'})[lang];line.volume=soundVolume/100;line.rate=.92;line.onerror=()=>{if(version===presetRevision)presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]};window.speechSynthesis.speak(line)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]}}
+ if(id==='greeting'){try{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error();const line=new SpeechSynthesisUtterance(tr('wish'));line.lang=speechLocales[lang];line.volume=soundVolume/100;line.rate=.92;line.onerror=()=>{if(version===presetRevision)presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]};window.speechSynthesis.speak(line)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]}}
  return true
 }
 presetChoice.onchange=()=>setPreset(presetChoice.value);
@@ -256,7 +264,7 @@ function chime(){if(!sound)return;if(selectedPreset==='custom'&&recordingMedia){
 $('demo').onclick=()=>{demoStart=Date.now();demoEnd=demoStart+10000;lastCelebration='';closeMenu();tick()};$('share').onclick=async()=>{const u=selectionURL(true);try{await navigator.clipboard.writeText(u.href);$('status').textContent=tr('copied')}catch{history.replaceState(null,'',u);$('status').textContent=tr('copyFail')}};
 
 function formatLocal(p){const d=new Date(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second));const date=new Intl.DateTimeFormat(lang,{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);return `${tr('now')}: ${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')} · ${date}`;}
-function tick(){const now=Date.now();if(demoEnd&&now>demoEnd+22000){demoStart=demoEnd=null;lastCelebration=''}const active=eventForRoute(now,zone,pinnedEvent),real=active.state;document.body.dataset.activeEvent=active.event.id;const demoing=demoEnd!==null,celebrating=demoing?now>=demoEnd:real.celebrating,year=real.year;const remain=demoing?Math.max(0,Math.ceil((demoEnd-now)/1000)):real.remaining;const parts=splitSeconds(remain);$('year').textContent=year;$('timer').hidden=celebrating;$('wish').hidden=!celebrating;$('demoLabel').hidden=!demoing;$('heading').textContent=celebrating?'':(document.body.dataset.pageTitle||tr('heading'));document.body.classList.toggle('celebrating',celebrating);$('daysUnit').hidden=$('daysSep').hidden=parts.days===0;for(const key of Object.keys(parts))$(key).textContent=String(parts[key]).padStart(2,'0');$('local').textContent=formatLocal(real.local);$('offset').textContent=offsetLabel(now,zone);const key=demoing?`demo-${demoEnd}`:`${zone}-${year}`;if(celebrating&&key!==lastCelebration){lastCelebration=key;celebrateUntil=performance.now()+28000;if(demoing||(lastTick!==null&&lastTick<real.target&&now-real.target<10000))chime()}if(!celebrating)celebrateUntil=0;lastTick=now;}
+function tick(){const now=Date.now();if(demoEnd&&now>demoEnd+22000){demoStart=demoEnd=null;lastCelebration=''}const active=eventForRoute(now,zone,pinnedEvent),real=active.state;document.body.dataset.activeEvent=active.event.id;const demoing=demoEnd!==null,celebrating=demoing?now>=demoEnd:real.celebrating,year=real.year;const remain=demoing?Math.max(0,Math.ceil((demoEnd-now)/1000)):real.remaining;const parts=splitSeconds(remain);$('year').textContent=year;$('timer').hidden=celebrating;$('wish').hidden=!celebrating;$('demoLabel').hidden=!demoing;$('heading').textContent=celebrating?'':(displayHeading());document.body.classList.toggle('celebrating',celebrating);$('daysUnit').hidden=$('daysSep').hidden=parts.days===0;for(const key of Object.keys(parts))$(key).textContent=String(parts[key]).padStart(2,'0');$('local').textContent=formatLocal(real.local);$('offset').textContent=offsetLabel(now,zone);const key=demoing?`demo-${demoEnd}`:`${zone}-${year}`;if(celebrating&&key!==lastCelebration){lastCelebration=key;celebrateUntil=performance.now()+28000;if(demoing||(lastTick!==null&&lastTick<real.target&&now-real.target<10000))chime()}if(!celebrating)celebrateUntil=0;lastTick=now;}
 const canvas=$('effects'),ctx=canvas.getContext('2d');let w=0,h=0,stars=[],snow=[],particles=[],lastFrame=0,lastBurst=0,celebrateUntil=0,lastAmbient=0; const palettes=['#f9d98c','#fff8d6','#f0b8a5','#c4dbff','#dfcfed'];
 // In mobile in-app browsers the visual viewport may be shorter than the layout viewport.
 function resize(){const vp=window.visualViewport;if(!vp||Math.abs(vp.scale-1)<.01){document.documentElement.style.setProperty('--display-height',Math.floor(vp?.height||innerHeight)+'px')}const dpr=Math.min(devicePixelRatio||1,2);w=document.body.clientWidth||innerWidth;h=document.body.clientHeight||innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx?.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(85,Math.floor(w*h/12000))},()=>({x:Math.random()*w,y:Math.random()*h*.62,r:Math.random()*1.3+.3,phase:Math.random()*6.28}));snow=Array.from({length:Math.min(90,Math.floor(w*h/15000))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+.4,speed:.12+Math.random()*.38,phase:Math.random()*8}));particles=[]}
@@ -319,13 +327,13 @@ function applyPreferences(){
  $('wish').textContent=preferences.greeting||tr('wish');
  renderSelection();updateQuickSound();
 }
-function changePreferences(next){const previousScene=preferences.scene;preferences=normalize(next);if(previousScene!==preferences.scene&&new URLSearchParams(location.search).has('city'))history.replaceState(null,'',selectionURL());if(preferences.fireworks==='off'){particles=[];rockets.length=0;}try{persist(localStorage,preferences);$('prefStatus').textContent='';}catch{$('prefStatus').textContent='Settings could not be saved on this device.'}applyPreferences()}
+function changePreferences(next){const previousScene=preferences.scene;preferences=normalize(next);if(previousScene!==preferences.scene&&new URLSearchParams(location.search).has('city'))history.replaceState(null,'',selectionURL());if(preferences.fireworks==='off'){particles=[];rockets.length=0;}try{persist(localStorage,preferences);$('prefStatus').textContent='';}catch{$('prefStatus').textContent=appearanceCopy[lang].saveError}applyPreferences()}
 for(const [id,key] of [['fireworksChoice','fireworks'],['themeChoice','theme'],['sceneChoice','scene'],['timerScale','scale'],['customGreeting','greeting']])$(id).addEventListener('input',e=>changePreferences({...preferences,[key]:key==='scale'?Number(e.target.value):e.target.value}));
 $('exportPrefs').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(preferences,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='midnight-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('importPrefs').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>65536)throw Error();changePreferences(normalize(JSON.parse(await f.text())))}catch{$('prefStatus').textContent='Invalid or unsupported settings file.'}finally{e.target.value=''}};
-$('resetPrefs').onclick=()=>{if(confirm('Reset appearance to defaults?'))changePreferences({...defaults})};
+$('importPrefs').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>65536)throw Error();changePreferences(normalize(JSON.parse(await f.text())))}catch{$('prefStatus').textContent=appearanceCopy[lang].invalidFile}finally{e.target.value=''}};
+$('resetPrefs').onclick=()=>{if(confirm(appearanceCopy[lang].confirmReset))changePreferences({...defaults})};
 for(const [id,label] of [['toronto','Toronto'],['new-york','New York'],['rome','Rome'],['prague','Prague']])if(!$('sceneChoice').querySelector(`option[value="${id}"]`))$('sceneChoice').add(new Option(label,id));
-const quickCopy={en:['Full screen','Sound','Fireworks','Exit full screen','Settings'],uk:['На весь екран','Звук','Феєрверк','Вийти з повного екрану','Налаштування'],ru:['На весь экран','Звук','Фейерверк','Выйти из полного экрана','Настройки'],hr:['Cijeli zaslon','Zvuk','Vatromet','Izlaz iz cijelog zaslona','Postavke']};
+
 const quickBar=document.createElement('div');quickBar.className='quick-bar';$('menuOpen').before(quickBar);quickBar.append($('menuOpen'));
 function quickButton(id,icon,callback){const b=document.createElement('button');b.type='button';b.className='quick-action';b.id=id;const symbol=document.createElement('span');symbol.className='quick-symbol';symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;const label=document.createElement('span');label.className='quick-label';b.append(symbol,label);b.onclick=callback;quickBar.insertBefore(b,$('menuOpen'));return b}
 const quickFull=quickButton('quickFull','⛶',toggleFullscreen);
@@ -334,12 +342,13 @@ const quickFirework=quickButton('quickFirework','✦',launchQuickFirework);
 // Move the existing native language selector into the top row. Keep its
 // translated label and option names; only the circular badge is abbreviated.
 const languageSelect=$('lang'),languageSection=languageSelect.closest('.section');
+languageSelect.replaceChildren(...Object.entries(languageNames).map(([id,label])=>new Option(label,id)));
 const languageLabel=languageSection.querySelector('label[for="lang"]');
 const languageDock=document.createElement('span');languageDock.id='langDock';languageDock.className='quick-language';
 const languageCode=document.createElement('span');languageCode.id='langCode';languageCode.setAttribute('aria-hidden','true');
 languageLabel.classList.add('language-label');languageDock.append(languageLabel,languageCode,languageSelect);
 quickBar.insertBefore(languageDock,$('menuOpen'));languageSection.remove();
-const languageCodes={en:'EN',uk:'УКР',hr:'HR',ru:'RU'};
+
 function updateQuickLanguage(){languageCode.textContent=languageCodes[lang]||'EN';languageDock.title=tr('language')+': '+(languageSelect.selectedOptions[0]?.textContent||lang)}
 
 function updateQuickSound(){const t=quickCopy[lang]||quickCopy.en;quickSound.querySelector('.quick-label').textContent=t[1];quickSound.querySelector('.quick-symbol').textContent=sound?'♫':'♪';quickSound.setAttribute('aria-pressed',String(sound));quickSound.setAttribute('aria-label',tr('sound'));quickSound.title=tr('sound');quickFirework.querySelector('.quick-label').textContent=t[2];quickFirework.setAttribute('aria-label',t[2]);quickFirework.title=t[2]}

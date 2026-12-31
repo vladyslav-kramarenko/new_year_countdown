@@ -1,7 +1,7 @@
-const locales=['en','uk','ru','hr'];
+import { supportedLanguages as locales } from './i18n.js';
 const names=Object.fromEntries(locales.map(lang=>[lang,new Intl.DisplayNames([lang],{type:'region'})]));
 const normal=value=>String(value).normalize('NFD').replace(/\p{Mark}/gu,'').toLocaleLowerCase().trim();
-const aliases={US:['USA','United States of America','America','США','Америка'],GB:['UK','Great Britain','Britain','Великобритания','Велика Британія'],UA:['Украина','Україна','Ukraine'],CA:['Canada','Канада'],CZ:['Czech Republic','Czechia','Чехія','Чехия'],AE:['UAE','ОАЭ','ОАЕ'],KR:['South Korea','Південна Корея','Южная Корея'],NL:['Holland','Голландія','Голландия']};
+const aliases={US:['USA','United States of America','America','США','Америка','États-Unis','Vereinigte Staaten','Estados Unidos','EE. UU.','EEUU'],GB:['UK','Great Britain','Britain','Великобритания','Велика Британія','Royaume-Uni','Großbritannien','Grossbritannien','Reino Unido'],UA:['Украина','Україна','Ukraine','Ucrania'],CA:['Canada','Канада'],CZ:['Czech Republic','Czechia','Чехія','Чехия'],AE:['UAE','ОАЭ','ОАЕ'],KR:['South Korea','Південна Корея','Южная Корея'],NL:['Holland','Голландія','Голландия']};
 export function countrySearch(query,countries,lang='en'){
  const q=normal(query);if(!q)return [];
  return countries.map(cc=>{

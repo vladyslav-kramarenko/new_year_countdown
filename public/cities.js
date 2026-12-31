@@ -88,9 +88,16 @@ const catalog = {
  KR: [['seoul','Asia/Seoul','Seoul','Сеул','Сеул','Seul'],['busan','Asia/Seoul','Busan','Пусан','Пусан','Busan']]
 };
 
+// Common localized city names; stable IDs and IANA zones never change.
+const localizedCityNames={
+ fr:{'quebec-city':'Québec',london:'Londres',vienna:'Vienne',krakow:'Cracovie',warsaw:'Varsovie',munich:'Munich',cologne:'Cologne',rome:'Rome',milan:'Milan',venice:'Venise',florence:'Florence',seville:'Séville',barcelona:'Barcelone',valencia:'Valence',jerusalem:'Jérusalem',moscow:'Moscou','saint-petersburg':'Saint-Pétersbourg',beijing:'Pékin',lisbon:'Lisbonne',geneva:'Genève','the-hague':'La Haye',seoul:'Séoul'},
+ de:{'quebec-city':'Québec',vienna:'Wien',krakow:'Krakau',warsaw:'Warschau',munich:'München',cologne:'Köln',rome:'Rom',milan:'Mailand',venice:'Venedig',florence:'Florenz',prague:'Prag',seville:'Sevilla',moscow:'Moskau','saint-petersburg':'Sankt Petersburg',beijing:'Peking',tokyo:'Tokio',lisbon:'Lissabon',zurich:'Zürich',geneva:'Genf','the-hague':'Den Haag'},
+ es:{'quebec-city':'Quebec',montreal:'Montreal','new-york':'Nueva York','los-angeles':'Los Ángeles',london:'Londres',vienna:'Viena',krakow:'Cracovia',warsaw:'Varsovia',munich:'Múnich',cologne:'Colonia',rome:'Roma',milan:'Milán',venice:'Venecia',florence:'Florencia',prague:'Praga',seville:'Sevilla',jerusalem:'Jerusalén',moscow:'Moscú','saint-petersburg':'San Petersburgo',beijing:'Pekín',tokyo:'Tokio',lisbon:'Lisboa',geneva:'Ginebra','the-hague':'La Haya',seoul:'Seúl'}
+};
+
 const countryScenes={CA:'canada',US:'usa',IL:'israel',RU:'russia'};
 export const cityCatalog = Object.fromEntries(Object.entries(zones).map(([cc,zs])=>{
- const entries=(catalog[cc]||[]).map(([id,zone,en,uk,ru,hr,scene])=>({id,zone,cc,names:{en,uk,ru,hr},scene:scene||countryScenes[cc]||'world'}));
+ const entries=(catalog[cc]||[]).map(([id,zone,en,uk,ru,hr,scene])=>({id,zone,cc,names:{en,uk,ru,hr,...Object.fromEntries(Object.entries(localizedCityNames).map(([lang,labels])=>[lang,labels[id]||en]))},scene:scene||countryScenes[cc]||'world'}));
  for(const zone of zs){
   // Preserve every timezone, including uncommon and distinct regional rules.
   if(!entries.some(c=>c.zone===zone))entries.push({id:'tz:'+zone,zone,cc,names:{en:zone.split('/').at(-1).replaceAll('_',' ')},scene:countryScenes[cc]||'world'});
@@ -107,4 +114,18 @@ export function cityLink(origin,city,lang,scene='auto'){
  const url=new URL(origin);
  for(const [key,value] of Object.entries({country:city.cc,city:city.id,tz:city.zone,lang,scene}))url.searchParams.set(key,value);
  return url;
+}
+
+const sharePaths={
+ 'UA:kyiv':'ukraine/kyiv/','UA:kharkiv':'ukraine/kharkiv/',
+ 'HR:zagreb':'croatia/','CA:vancouver':'canada/vancouver/','CA:toronto':'canada/toronto/',
+ 'US:new-york':'usa/new-york/','FR:paris':'france/paris/','AT:vienna':'austria/vienna/',
+ 'PL:krakow':'poland/krakow/','ES:madrid':'spain/madrid/','GB:london':'uk/london/',
+ 'IT:rome':'italy/rome/','CZ:prague':'czechia/prague/','IL:jerusalem':'israel/','RU:moscow':'russia/'
+};
+export function cityShareLink(origin,city,lang,scene='auto',eventPath='/new-year/'){
+ const base=new URL(eventPath,origin);
+ // Unknown city/event combinations retain the event URL; never invent a route.
+ if(eventPath==='/new-year/'&&sharePaths[city.cc+':'+city.id])base.pathname=eventPath+sharePaths[city.cc+':'+city.id];
+ return cityLink(base,city,lang,scene);
 }

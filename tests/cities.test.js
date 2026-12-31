@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { zones } from '../public/zones.js';
-import { cityCatalog, citiesFor, cityById, cityBySlug, cityForZone, restoreCity, cityLink, cityLabel } from '../public/cities.js';
+import { cityCatalog, citiesFor, cityById, cityBySlug, cityForZone, restoreCity, cityLink, cityShareLink, cityLabel } from '../public/cities.js';
 import { stateAt } from '../public/time.js';
 import { normalize, defaults } from '../public/preferences.js';
 
@@ -48,4 +48,18 @@ test('new city panoramas can be selected manually without changing time zone',()
   assert.equal(cityById(cc,id).scene,id);
   assert.equal(normalize({...defaults,scene:id}).scene,id);
  }
+});
+
+test('new localizations preserve IDs and established city names',()=>{
+ assert.equal(cityLabel(cityById('AT','vienna'),'de'),'Wien');
+ assert.equal(cityLabel(cityById('GB','london'),'fr'),'Londres');
+ assert.equal(cityLabel(cityById('CZ','prague'),'es'),'Praga');
+ assert.equal(cityLabel(cityById('CA','vancouver'),'de'),'Vancouver');
+});
+test('share links use dedicated city pages only when they exist',()=>{
+ const v=cityShareLink('https://bigmoment.app',cityById('CA','vancouver'),'fr');
+ assert.equal(v.pathname,'/new-year/canada/vancouver/'); assert.equal(v.searchParams.get('lang'),'fr');
+ assert.equal(v.searchParams.get('city'),'vancouver');assert.equal(v.searchParams.get('tz'),'America/Vancouver');
+ assert.equal(cityShareLink('https://bigmoment.app',cityById('CA','victoria'),'de').pathname,'/new-year/');
+ assert.equal(cityShareLink('https://bigmoment.app',cityById('CA','vancouver'),'es','auto','/other-event/').pathname,'/other-event/');
 });

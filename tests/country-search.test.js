@@ -14,3 +14,10 @@ test('country search filters on prefixes, codes, local language and common alias
  assert.equal(countrySearch('  CA  ',countries,'en')[0],'CA');
  assert.equal(countrySearch('xyzxyz',countries,'en').length,0);
 });
+
+test('French, German and Spanish country search uses localized names even from another language',()=>{
+ assert.equal(countrySearch('Allemagne',countries,'fr')[0],'DE');
+ assert.equal(countrySearch('Österreich',countries,'de')[0],'AT');
+ assert.equal(countrySearch('España',countries,'es')[0],'ES');
+ assert.equal(countrySearch('Ucrania',countries,'en')[0],'UA');
+});
