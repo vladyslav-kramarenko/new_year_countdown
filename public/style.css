@@ -133,3 +133,42 @@ footer{flex-direction:column;gap:9px}
 .favorite-tile[aria-pressed="true"] .favorite-name{color:#ffe1a4}
 @media(max-width:600px){.favorite-dock{gap:7px}.favorite-tile{min-width:56px}.favorite-circle{width:43px;height:43px}.favorite-name{font-size:10px;max-width:68px}}
 @media(max-height:520px) and (orientation:landscape){footer{gap:2px}.favorite-dock{padding:0;gap:8px}.favorite-circle{width:35px;height:35px}.favorite-name{font-size:9px}}
+
+/* TV/mouse shortcuts. Keep the countdown visually clear, with strong directional focus. */
+body{min-height:100vh;min-height:100svh;min-height:100dvh}
+.quick-bar{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.quick-action{display:flex;align-items:center;gap:7px;min-height:49px;padding:0 13px;border:1px solid #ffffff38;border-radius:14px;background:#0e1729c9;color:#f5e7cf;font-size:13px;font-weight:600;white-space:nowrap}
+.quick-action:hover,.quick-action[aria-pressed="true"]{background:#443724e8;border-color:#d7ad65;color:#ffdf9a}
+.quick-symbol{font-size:24px;line-height:1;min-width:20px;text-align:center}
+.remote-navigation :is(button,a,input,select):focus,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe3a2;outline-offset:3px;box-shadow:0 0 0 6px #10182ac0,0 0 20px #e6bd78b0}
+.remote-navigation dialog{width:min(560px,100%);padding:26px 32px}
+.remote-navigation dialog .panel-head{position:sticky;top:-26px;padding:15px 0;background:#111a2b;z-index:2}
+.remote-navigation dialog .section label:not(.toggle),.remote-navigation dialog .muted{font-size:16px}
+.remote-navigation dialog :is(button,select,input:not([type="checkbox"]):not([type="range"])){min-height:48px;font-size:16px}
+.remote-navigation .favorite-circle{width:64px;height:64px}.remote-navigation .favorite-tile{min-width:88px}.remote-navigation .favorite-name{font-size:14px}
+.remote-navigation .quick-bar{gap:12px}.remote-navigation .quick-action{min-height:58px;font-size:16px;padding-inline:16px}.remote-navigation .menu-button{width:58px;height:58px}
+.remote-picker{position:fixed;inset:0 0 0 auto;width:min(560px,100%);height:100%;background:#111a2b;z-index:10;padding:26px 32px;display:flex;flex-direction:column;overflow:hidden}
+.remote-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px}.remote-picker-head h2{font-size:23px;margin:0}.remote-picker-list{display:flex;flex-direction:column;gap:8px;overflow:auto;padding:8px;scrollbar-color:#58657c transparent}
+.remote-picker button{border:1px solid #ffffff35;background:#1d293c;border-radius:9px;color:#f9f5ed;font-weight:500;text-align:left;padding:12px;flex-shrink:0}.remote-picker button[aria-pressed="true"]{border-color:#e6bd78;color:#ffe3a2;background:#443724}
+@media(max-width:800px){.quick-action{width:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%}.quick-label{display:none}.quick-bar{gap:6px}.menu-button{width:44px;height:44px}.brand{letter-spacing:.08em}.brand-mark svg{width:28px;height:28px}}
+@media(max-width:370px){.top{padding-inline:12px}.brand{gap:5px}.quick-bar{gap:4px}.quick-action,.menu-button{width:39px;min-height:39px;height:39px}}
+@media(min-width:1000px) and (min-height:650px){.quick-action{min-height:52px;font-size:15px}.remote-navigation .top{padding-inline:5vw}.remote-navigation footer{padding-bottom:4vh}}
+@media(max-height:520px) and (orientation:landscape){.quick-action{min-height:42px}.quick-bar{gap:6px}.remote-navigation .quick-action{min-height:44px}.remote-navigation .menu-button{width:44px;height:44px}}
+
+/* Let the skyline breathe: favorites occupy the sky immediately below the header. */
+.favorite-dock{align-self:center;flex-shrink:0;justify-content:safe center;margin:-10px auto 0;padding:7px 12px 9px;max-width:min(94%,780px);gap:14px;z-index:2}
+.favorite-circle{background-color:#152238e8}.favorite-name{text-shadow:0 1px 4px #000,0 2px 8px #000}
+body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-14vh)}
+@media(orientation:portrait){
+ .top{padding:16px 18px 10px}
+ .favorite-dock{margin:0 auto;max-width:100%;padding:3px 12px 8px;gap:10px}
+ .favorite-tile{min-width:58px}.favorite-circle{width:43px;height:43px}
+ body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-12vh)}
+ footer{padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:0}
+ footer::before{background:linear-gradient(transparent,#03071170)}
+ .footer-caption .footer-line{display:none}
+ .footer-caption{gap:6px;font-size:9px;letter-spacing:.08em}
+ .footer-caption:has(.home-event-link) #footerText{display:none}
+ body:not(.remote-navigation) #quickSound,body:not(.remote-navigation) #quickFirework{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){.favorite-dock{margin:0;padding:0 10px 2px;gap:8px}body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-5vh)}}

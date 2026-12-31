@@ -5,6 +5,7 @@ import { validateRecording, readRecording, writeRecording, removeRecording } fro
 import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, cityLink } from './cities.js';
 import { civilParts, splitSeconds, offsetLabel } from './time.js';
 import { eventForRoute } from './events.js';
+import { setupRemote } from './remote.js';
 const $=id=>document.getElementById(id);
 const translations={
  en:{brand:'MIDNIGHT',heading:'New Year Countdown',days:'Days',hours:'Hours',minutes:'Minutes',seconds:'Seconds',wish:'Happy New Year!',footer:'ONE WORLD · MANY MIDNIGHTS',settingsEyebrow:'Make it yours',settings:'Settings',location:'Location',country:'Country',city:'City',language:'Language',display:'Display',animation:'Fireworks & atmosphere',sound:'Midnight sound',fullscreen:'Enter full screen',exit:'Exit full screen',demo:'Rehearse midnight',share:'Copy countdown link',done:'Done',now:'Local time',demoLabel:'Midnight rehearsal',copied:'Link copied',copyFail:'Copy the link from your address bar.',fullFail:'Full screen is unavailable in this browser. Try your browser or TV’s full-screen mode.',local:'My time zone',open:'Open settings',close:'Close settings',soundFail:'Sound could not be enabled.',fallback:'If your device clock is incorrect, the countdown may be inaccurate.'},
@@ -55,7 +56,7 @@ function flag(cc){return [...cc].map(c=>String.fromCodePoint(127397+c.charCodeAt
 function placeName(){return `${cityName(selectedCity)}, ${countryName(country)}`}
 function automaticScene(){return document.body.dataset.pageScene||selectedCity.scene}
 function selectionURL(share=false){const active=eventForRoute(Date.now(),zone,pinnedEvent)?.event;return cityLink(new URL(isHome&&!share?'/':active?.path||'/new-year/',location.origin),selectedCity,lang,preferences.scene==='auto'&&document.body.dataset.pageScene?automaticScene():preferences.scene)}
-function refreshTranslations(){document.documentElement.lang=lang;renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=document.body.dataset.pageTitle||tr('heading');$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateFull();renderCountries();renderSelection();currentDateKey='';}
+function refreshTranslations(){document.documentElement.lang=lang;updateQuickSound();renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=document.body.dataset.pageTitle||tr('heading');$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateFull();renderCountries();renderSelection();currentDateKey='';}
 const searchCopy={en:['Search countries','Type a country name','No matching countries','Matching countries'],uk:['Пошук країни','Введіть назву країни','Країн не знайдено','Знайдено країн'],ru:['Поиск страны','Введите название страны','Страны не найдены','Найдено стран'],hr:['Pretraži države','Upišite naziv države','Nema rezultata','Pronađene države']};
 const searchBox=document.createElement('div');searchBox.className='country-search';
 const searchInput=document.createElement('input');searchInput.type='search';searchInput.id='countrySearch';searchInput.autocomplete='off';searchInput.setAttribute('aria-controls','countryResults');
@@ -71,7 +72,7 @@ function renderCountryResults(){
  const matches=countrySearch(q,searchableCountries,lang);
  resultStatus.textContent=matches.length?`${found}: ${matches.length}`:empty;
  for(const cc of matches.slice(0,12)){
-  const b=document.createElement('button');b.type='button';b.textContent=`${flag(cc)} ${countryName(cc)}`;b.dataset.country=cc;b.onclick=()=>{$('country').value=cc;$('country').dispatchEvent(new Event('change'));clearCountrySearch()};resultBox.append(b);
+  const b=document.createElement('button');b.type='button';b.textContent=`${flag(cc)} ${countryName(cc)}`;b.dataset.country=cc;b.onclick=()=>{$('country').value=cc;$('country').dispatchEvent(new Event('change'));clearCountrySearch();$('city').focus()};resultBox.append(b);
  }
 }
 function clearCountrySearch(){searchInput.value='';renderCountryResults()}
@@ -91,13 +92,14 @@ const footer=document.querySelector('footer');
 const footerCaption=document.createElement('div');footerCaption.className='footer-caption';
 while(footer.firstChild)footerCaption.append(footer.firstChild);
 const favoriteDock=document.createElement('nav');favoriteDock.id='favoriteDock';favoriteDock.className='favorite-dock';favoriteDock.hidden=true;
-footer.append(favoriteDock,footerCaption);
+document.querySelector('.top').after(favoriteDock);footer.append(footerCaption);
 if(isHome){const eventLink=document.createElement('a');eventLink.id='homeEventLink';eventLink.className='home-event-link';eventLink.href='/new-year/';footerCaption.append(eventLink)}
 function favoriteThumb(city,scene){
  const imgs={vancouver:'vancouver.jpeg',kyiv:'kyiv.jpeg',kharkiv:'kharkiv.jpeg',toronto:'toronto.jpeg','new-york':'new-york.jpeg',paris:'paris-portrait.jpg',vienna:'vienna-portrait.jpg',krakow:'krakow-portrait.jpg',madrid:'madrid-portrait.jpg',london:'london-portrait.jpg',rome:'rome-portrait.jpg',prague:'prague-portrait.jpg',zagreb:'zagreb.jpeg',canada:'canada-portrait.jpg',usa:'usa-portrait.jpg',israel:'israel-portrait.jpg',russia:'russia-portrait.jpg'};
  return imgs[scene==='auto'?city.scene:scene]||null;
 }
 function renderFavorites(){
+ const focused=document.activeElement;const previousTile=focused?.closest('#favoriteDock button');const previousCity=previousTile?.dataset.city;const previousQuick=focused?.closest('#quick button');const previousQuickIndex=previousQuick?Array.from($('quick').querySelectorAll('button')).indexOf(previousQuick):-1;
  const quick=$('quick');quick.replaceChildren();favoriteDock.replaceChildren();
  const labels={en:['Favorites','Add current location','Remove favorite'],uk:['Обране','Додати поточне місце','Видалити з обраного'],hr:['Omiljeno','Dodaj lokaciju','Ukloni lokaciju'],ru:['Избранное','Добавить место','Удалить из избранного']}[lang]||['Favorites','Add current location','Remove favorite'];
  favoriteDock.setAttribute('aria-label',labels[0]);if(isHome)$('homeEventLink').textContent=tr('heading');
@@ -120,14 +122,15 @@ function renderFavorites(){
  favoriteDock.hidden=!favoriteDock.childElementCount;
 
  const exists=favorites.some(match);const add=button((exists?'★ ':'☆ ')+(exists?labels[2]:labels[1]),()=>{save('favorites',JSON.stringify(exists?favorites.filter(f=>!match(f)):[...favorites,current].slice(0,20)));renderFavorites()},exists);quick.append(add);
+ if(previousCity){const replacement=Array.from(favoriteDock.querySelectorAll('button')).find(b=>b.dataset.city===previousCity);replacement?.focus({preventScroll:true})}else if(previousQuickIndex>=0){const buttons=quick.querySelectorAll('button');buttons[Math.min(previousQuickIndex,buttons.length-1)]?.focus({preventScroll:true})}
 }
 
 function choose(city){if(!city||!validZone(city.zone))return;stopRecording();delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle;$('heading').textContent=tr('heading');selectedCity=city;country=city.cc;zone=city.zone;save('country',country);save('zone',zone);save('city',city.id);history.replaceState(null,'',selectionURL());demoStart=demoEnd=null;lastCelebration='';currentDateKey='';renderSelection();tick();}
 $('country').onchange=e=>{const cc=e.target.value;clearCountrySearch();choose(cityForZone(cc,defaultCities[cc]||zones[cc][0])||citiesFor(cc).find(c=>validZone(c.zone)))};$('city').onchange=e=>choose(cityById(country,e.target.value));$('lang').onchange=e=>{lang=e.target.value;save('language',lang);const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);refreshTranslations();tick()};
-const dialog=$('settings');function closeMenu(){clearCountrySearch();if(dialog.open)dialog.close();$('menuOpen').focus()}
-$('menuOpen').onclick=()=>{ $('status').textContent='';dialog.showModal();$('menuOpen').setAttribute('aria-expanded','true');$('closeMenu').focus()};$('closeMenu').onclick=closeMenu;$('done').onclick=closeMenu;dialog.addEventListener('close',()=>{$('menuOpen').setAttribute('aria-expanded','false');$('menuOpen').focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}});
-function updateFull(){$('full').textContent=tr(document.fullscreenElement?'exit':'fullscreen')}
-$('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{throw Error('unavailable')}closeMenu()}catch{$('status').textContent=tr('fullFail')}updateFull()};document.addEventListener('fullscreenchange',()=>{updateFull();if(document.fullscreenElement)keepAwake();else releaseAwake()});
+const dialog=$('settings');function closeMenu(){clearCountrySearch();if(dialog.open){if(dialog.close)dialog.close();else{dialog.removeAttribute('open');dialog.dispatchEvent(new Event('close'))}}$('menuOpen').focus()}
+$('menuOpen').onclick=()=>{ $('status').textContent='';if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');$('menuOpen').setAttribute('aria-expanded','true');$('closeMenu').focus()};$('closeMenu').onclick=closeMenu;$('done').onclick=closeMenu;dialog.addEventListener('close',()=>{$('menuOpen').setAttribute('aria-expanded','false');$('menuOpen').focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}});
+function updateFull(){const label=tr(document.fullscreenElement?'exit':'fullscreen');$('full').textContent=label;quickFull.setAttribute('aria-label',label);quickFull.title=label;quickFull.setAttribute('aria-pressed',String(!!document.fullscreenElement));quickFull.querySelector('.quick-label').textContent=quickCopy[lang][document.fullscreenElement?3:0]}
+async function toggleFullscreen(){const wasOpen=dialog.open;try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{throw Error('unavailable')}if(wasOpen)closeMenu();else quickFull.focus({preventScroll:true})}catch{if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('fullFail');$('status').scrollIntoView({block:'nearest'})}updateFull()}$('full').onclick=toggleFullscreen;document.addEventListener('fullscreenchange',()=>{updateFull();if(document.fullscreenElement)keepAwake();else releaseAwake()});
 $('motion').checked=animate;$('motion').onchange=e=>{animate=e.target.checked;save('motion',animate);if(!animate)clearEffects()};
 // Keep a user recording on this device; it takes priority over the built-in chime.
 const recordingCopy={
@@ -199,7 +202,7 @@ recordingRemove.onclick=async()=>{
  try{await removeRecording();if(revision===recordingRevision){recordingStatus=5;renderRecording()}}catch{if(revision===recordingRevision){recordingStatus=11;renderRecording()}}
 };
 $('sound').onchange=async e=>{
- sound=e.target.checked;if(!sound){stopRecording();return}
+ sound=e.target.checked;updateQuickSound();if(!sound){stopRecording();updateQuickSound();return}
  if(recordingMedia){
   // Prime this media element within the actual user gesture, silently; this
   // enables delayed playback on browsers with gesture/autoplay restrictions.
@@ -208,7 +211,7 @@ $('sound').onchange=async e=>{
   try{await media.play();if(revision===playRevision){media.pause();media.currentTime=0;media.muted=false}}catch{if(revision===playRevision){media.muted=false;recordingStatus=9;renderRecording()}}
   void backup;return;
  }
- try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;$('status').textContent=tr('soundFail')}
+ try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
 };
 function builtInChime(){if(!audio||audio.state!=='running'||!soundGain)return;const t=audio.currentTime;for(let i=0;i<3;i++){const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=[523.25,659.25,783.99][i];gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.055,t+.04);gain.gain.exponentialRampToValueAtTime(.0001,t+2.5+i*.3);osc.connect(gain);gain.connect(soundGain);osc.start(t);osc.stop(t+3.4)}}
 function chime(){if(!sound)return;if(recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}builtInChime()}
@@ -239,6 +242,7 @@ function explode(r){
  }
  if(particles.length>3200)particles.splice(0,particles.length-3200);
 }
+function launchQuickFirework(){if(!animate||preferences.fireworks==='off'){if(!dialog.open)$('menuOpen').click();$('motion').focus();return}burst(false,w*.5,h*.25)}
 function clearEffects(){particles=[];rockets.length=0;ctx?.clearRect(0,0,w,h)}
 document.addEventListener('pointerdown',e=>{
  if(!animate||preferences.fireworks==='off'||dialog.open||e.button!==0||e.target.closest('button,a,input,select,label,dialog,[role="button"]'))return;
@@ -274,7 +278,7 @@ function applyPreferences(){
  document.body.style.setProperty('--personal-scale',preferences.scale/100);
  $('fireworksChoice').value=preferences.fireworks;$('themeChoice').value=preferences.theme;$('sceneChoice').value=preferences.scene;$('timerScale').value=preferences.scale;$('customGreeting').value=preferences.greeting;
  $('wish').textContent=preferences.greeting||tr('wish');
- renderSelection();
+ renderSelection();updateQuickSound();
 }
 function changePreferences(next){const previousScene=preferences.scene;preferences=normalize(next);if(previousScene!==preferences.scene&&new URLSearchParams(location.search).has('city'))history.replaceState(null,'',selectionURL());if(preferences.fireworks==='off'){particles=[];rockets.length=0;}try{persist(localStorage,preferences);$('prefStatus').textContent='';}catch{$('prefStatus').textContent='Settings could not be saved on this device.'}applyPreferences()}
 for(const [id,key] of [['fireworksChoice','fireworks'],['themeChoice','theme'],['sceneChoice','scene'],['timerScale','scale'],['customGreeting','greeting']])$(id).addEventListener('input',e=>changePreferences({...preferences,[key]:key==='scale'?Number(e.target.value):e.target.value}));
@@ -282,5 +286,13 @@ $('exportPrefs').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.strin
 $('importPrefs').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>65536)throw Error();changePreferences(normalize(JSON.parse(await f.text())))}catch{$('prefStatus').textContent='Invalid or unsupported settings file.'}finally{e.target.value=''}};
 $('resetPrefs').onclick=()=>{if(confirm('Reset appearance to defaults?'))changePreferences({...defaults})};
 for(const [id,label] of [['toronto','Toronto'],['new-york','New York'],['rome','Rome'],['prague','Prague']])if(!$('sceneChoice').querySelector(`option[value="${id}"]`))$('sceneChoice').add(new Option(label,id));
+const quickCopy={en:['Full screen','Sound','Fireworks','Exit full screen','Settings'],uk:['На весь екран','Звук','Феєрверк','Вийти з повного екрану','Налаштування'],ru:['На весь экран','Звук','Фейерверк','Выйти из полного экрана','Настройки'],hr:['Cijeli zaslon','Zvuk','Vatromet','Izlaz iz cijelog zaslona','Postavke']};
+const quickBar=document.createElement('div');quickBar.className='quick-bar';$('menuOpen').before(quickBar);quickBar.append($('menuOpen'));
+function quickButton(id,icon,callback){const b=document.createElement('button');b.type='button';b.className='quick-action';b.id=id;const symbol=document.createElement('span');symbol.className='quick-symbol';symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;const label=document.createElement('span');label.className='quick-label';b.append(symbol,label);b.onclick=callback;quickBar.insertBefore(b,$('menuOpen'));return b}
+const quickFull=quickButton('quickFull','⛶',toggleFullscreen);
+const quickSound=quickButton('quickSound','♫',()=>{$('sound').checked=!sound;$('sound').dispatchEvent(new Event('change'))});
+const quickFirework=quickButton('quickFirework','✦',launchQuickFirework);
+function updateQuickSound(){const t=quickCopy[lang]||quickCopy.en;quickSound.querySelector('.quick-label').textContent=t[1];quickSound.querySelector('.quick-symbol').textContent=sound?'♫':'♪';quickSound.setAttribute('aria-pressed',String(sound));quickSound.setAttribute('aria-label',tr('sound'));quickSound.title=tr('sound');quickFirework.querySelector('.quick-label').textContent=t[2];quickFirework.setAttribute('aria-label',t[2]);quickFirework.title=t[2]}
+setupRemote({dialog,menu:$('menuOpen'),closeMenu,language:()=>lang});
 loadSavedRecording();resize();addEventListener('resize',resize);refreshTranslations();applyPreferences();tick();setInterval(tick,250);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();keepAwake()}});requestAnimationFrame(frame);
 

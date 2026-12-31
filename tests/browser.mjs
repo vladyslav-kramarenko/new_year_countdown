@@ -52,6 +52,7 @@ for (const [name, engine, viewport] of [
  await page.locator('#done').click();
  assert.equal(await page.locator('#heading').textContent(),'До Нового року');
  assert.equal(await page.locator('#favoriteDock button').count(),2);
+ assert.ok(await page.locator('#favoriteDock').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('#main').getBoundingClientRect().top));
  assert.ok(await page.locator('#favoriteDock button[data-city="kyiv"]').isVisible());
  await page.locator('#favoriteDock button[data-city="kyiv"]').click();
  assert.match(await page.locator('#place').textContent(),/Київ/);
@@ -126,3 +127,34 @@ for (const [name, engine, viewport] of [
  } finally {await browser.close();}
 }
 
+
+// TV remote: a real browser, no mouse for the interaction sequence.
+{
+ const browser=await chromium.launch();
+ try{
+ const page=await browser.newPage({viewport:{width:1920,height:1080},timezoneId:'America/Vancouver',locale:'en-US',userAgent:'Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 Chrome/108.0 Safari/537.36'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ await page.waitForFunction(()=>document.activeElement.id==='menuOpen');
+ await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFirework');
+ await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickSound');
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='true');
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='false');
+ await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFull');
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>!!document.fullscreenElement);
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>!document.fullscreenElement);
+ await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'menuOpen');
+ await page.keyboard.press('Enter');assert.ok(await page.locator('#settings').isVisible());
+ // Walk the settings in the same way as a D-pad.
+ for(let i=0;i<10 && await page.evaluate(()=>document.activeElement.id!=='country');i++)await page.keyboard.press('ArrowDown');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'country');
+ await page.keyboard.press('Enter');assert.ok(await page.locator('.remote-picker').isVisible());
+ const before=await page.evaluate(()=>document.activeElement.dataset.value);
+ await page.keyboard.press('ArrowDown');const after=await page.evaluate(()=>document.activeElement.dataset.value);assert.notEqual(before,after);
+ await page.keyboard.press('Enter');assert.equal(await page.locator('#country').inputValue(),after);assert.equal(await page.locator('.remote-picker').count(),0);
+ await page.keyboard.press('Escape');assert.ok(!await page.locator('#settings').isVisible());
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'menuOpen');
+ assert.deepEqual(errors,[]);await page.screenshot({path:'artifacts/tv-remote.png'});console.log('TV directional navigation passed');
+ }finally{await browser.close()}
+}
