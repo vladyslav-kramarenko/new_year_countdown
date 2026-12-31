@@ -205,3 +205,52 @@ for(const timezoneId of ['America/Los_Angeles','America/Phoenix']){
  console.log(timezoneId+' Canada Pacific auto-detection and manual override passed');
  }finally{await browser.close()}
 }
+
+// Small phone / in-app browser: root must never have either scrollbar.
+// Test 2 favorites, long translated labels, 3/4 timer units and custom scale.
+{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:668},isMobile:true,hasTouch:true,deviceScaleFactor:2,timezoneId:'America/Vancouver',locale:'en-US'});
+  await page.addInitScript(()=>{
+   localStorage.setItem('midnight.favorites',JSON.stringify([{cc:'CA',z:'America/Vancouver',city:'vancouver',scene:'auto'},{cc:'UA',z:'Europe/Kyiv',city:'kyiv',scene:'auto'}]));
+  });
+  await page.clock.install({time:new Date('2026-12-31T19:26:00Z')});
+  await page.route('**/api/location',route=>route.fulfill({json:{country:'CA',timezone:'America/Vancouver',city:'Vancouver'}}));
+  await page.goto('http://127.0.0.1:8080/');
+  await page.waitForFunction(()=>document.querySelector('#favoriteDock').childElementCount===2);
+  async function fit(label){
+   await page.waitForFunction(()=>Math.abs(document.body.clientHeight-(window.visualViewport?.height||innerHeight))<=1);
+   const dims=await page.evaluate(()=>{
+    const root=document.scrollingElement,v=window.visualViewport;
+    const vw=v?.width||innerWidth,vh=v?.height||innerHeight;
+    const visible=['.top','#favoriteDock','#heading','#year','#timer','#local','footer'].map(s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {s,left:r.left,right:r.right,top:r.top,bottom:r.bottom,hidden:el.hidden}});
+    const digits=[...document.querySelectorAll('.timer .unit:not([hidden]) > span')].map(e=>e.getBoundingClientRect()).map(r=>({left:r.left,right:r.right}));
+    window.scrollTo(9999,9999);
+    return {vw,vh,width:root.scrollWidth,clientWidth:root.clientWidth,height:root.scrollHeight,clientHeight:root.clientHeight,x:scrollX,y:scrollY,visible,digits};
+   });
+   assert.ok(dims.width<=dims.clientWidth+1&&dims.height<=dims.clientHeight+1&&dims.x===0&&dims.y===0,label+' root overflow '+JSON.stringify(dims));
+   for(const r of dims.visible.filter(r=>!r.hidden))assert.ok(r.left>=-1&&r.right<=dims.vw+1&&r.top>=-1&&r.bottom<=dims.vh+1,label+' clipped '+JSON.stringify(r));
+   for(const r of dims.digits)assert.ok(r.left>=-1&&r.right<=dims.vw+1,label+' clipped timer digits '+JSON.stringify(r));
+   const dock=dims.visible.find(r=>r.s==='#favoriteDock'),heading=dims.visible.find(r=>r.s==='#heading');
+   assert.ok(dock.bottom<=heading.top+1,label+' favorites overlap heading');
+  }
+  for(const [width,height] of [[390,668],[360,600],[320,480],[430,780],[740,360]]){
+   await page.setViewportSize({width,height});await fit(width+'x'+height);
+  }
+  await page.setViewportSize({width:320,height:500});
+  await page.locator('#menuOpen').click();
+  await page.locator('#lang').selectOption('hr');
+  await page.locator('#timerScale').fill('140');
+  await page.locator('#done').click();await fit('320x500 Croatian 140%');
+  // January 2 has a three-digit day counter until next New Year.
+  await page.clock.setSystemTime(new Date('2027-01-02T20:00:00Z'));await page.clock.fastForward(500);
+  await page.waitForFunction(()=>!document.querySelector('#daysUnit').hidden);
+  await fit('320x500 four units 140%');
+  await page.screenshot({path:'artifacts/mobile-compact-no-scroll.png'});
+  await page.locator('#menuOpen').click();
+  assert.ok(await page.locator('#settings').evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollWidth<=el.clientWidth+1));
+  await page.locator('#done').click();await fit('settings close');
+  console.log('Mobile viewport and settings scroll regression passed');
+ }finally{await browser.close()}
+}

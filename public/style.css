@@ -178,3 +178,70 @@ body.has-favorites .center{transform:none}
 @media (orientation:landscape) and (min-height:650px){body.has-favorites .center{margin-top:clamp(14px,3vh,36px);margin-bottom:auto;transform:none}}
 @media(min-width:2200px) and (min-height:1200px){.center{width:min(94%,2450px)}.year{font-size:clamp(170px,9vw,310px)}.unit>span{font-size:clamp(180px,9vw,310px)}.timer:has(#daysUnit:not([hidden])) .unit>span{font-size:clamp(120px,7vw,240px)}.sep{font-size:clamp(110px,7vw,210px)}.unit small{font-size:26px}.location,.local{font-size:23px}h1{font-size:42px}.quick-action{min-height:68px;font-size:20px}.menu-button{width:68px;height:68px}.favorite-circle{width:64px;height:64px}.favorite-name{font-size:15px}}
 .preset-panel{margin:0 0 12px}.preset-panel label{margin:0 0 6px!important}.preset-panel .action{padding-inline:6px}
+
+/* The display occupies the visible browser viewport, not a scrolling page.
+   The fixed settings dialog is the only vertical scroll container. */
+:root{--display-height:100%;height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+@supports(height:100dvh){:root{--display-height:100dvh}}
+body{height:var(--display-height);min-height:0;min-width:0;width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none}
+.scene,.shade,#effects{width:100%;height:var(--display-height)}
+.top,footer{flex-shrink:0;max-width:100%}
+.center{min-width:0;max-width:100%}
+.center :is(.location,h1,.local,.wish){max-width:100%;overflow-wrap:anywhere}
+dialog{height:var(--display-height);max-height:var(--display-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:800px) and (orientation:portrait){
+ /* Size the timer's content, rather than visually scaling beyond the viewport. */
+ .timer{scale:1;gap:clamp(3px,1.4vw,6px)}
+ .unit>span{font-size:min(calc(clamp(40px,15.1vw,80px) * var(--personal-scale,1)),17.8vw,12dvh)}
+ .sep{font-size:min(calc(clamp(28px,11vw,62px) * var(--personal-scale,1)),12vw,10dvh)}
+ .timer:has(#daysUnit:not([hidden])) .unit>span{font-size:min(calc(clamp(28px,10vw,54px) * var(--personal-scale,1)),12.2vw,9dvh)}
+ .timer:has(#daysUnit:not([hidden])) .sep{font-size:min(calc(clamp(20px,8vw,44px) * var(--personal-scale,1)),8vw,7dvh)}
+ .unit small{max-width:100%;letter-spacing:.06em}
+ .favorite-dock{scrollbar-width:none}
+ .favorite-dock::-webkit-scrollbar{display:none}
+ .favorite-tile{flex-shrink:0}
+}
+@media(max-width:800px) and (orientation:portrait) and (max-height:680px){
+ .top{padding:12px 16px 6px}
+ .favorite-dock{padding:2px 10px 5px}
+ .favorite-circle{width:40px;height:40px}
+ body.has-favorites .center{margin-top:clamp(10px,3vh,24px);margin-bottom:auto}
+ .center{padding:6px 8px}
+ .location{margin-bottom:10px}
+ .year{font-size:clamp(65px,min(24vw,16dvh),125px)}
+ .timer{margin:12px 0 16px}
+ .unit small{margin-top:9px}
+ footer{padding:5px 12px max(5px,env(safe-area-inset-bottom))}
+}
+@media(max-width:800px) and (orientation:portrait) and (max-height:520px){
+ .top{padding-top:6px;padding-bottom:4px}
+ .favorite-circle{width:34px;height:34px}
+ .favorite-tile{padding:2px;gap:3px}
+ .favorite-dock{padding:0 8px 2px}
+ body.has-favorites .center{margin-top:6px}
+ .center{transform:none;padding:4px 6px}
+ .location{font-size:12px;margin-bottom:5px}
+ h1{font-size:16px}
+ .year{font-size:clamp(50px,min(22vw,15dvh),95px)}
+ .timer{margin:7px 0 9px}
+ .unit small{margin-top:6px;font-size:9px}
+ .local{font-size:11px}
+ .wish{font-size:clamp(19px,5vw,29px);margin:5px 0}
+ .demo{margin-top:5px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ .top{padding:5px 16px}
+ .favorite-dock{padding:0 8px 2px}
+ .favorite-tile{padding:2px;gap:2px}
+ .favorite-circle{width:30px;height:30px}
+ .center,body.has-favorites .center{margin:auto;transform:none;padding:2px 8px}
+ .location{margin-bottom:4px}
+ h1{font-size:16px}
+ .year{font-size:clamp(40px,13dvh,76px)}
+ .unit>span{font-size:clamp(32px,14dvh,72px)}
+ .timer:has(#daysUnit:not([hidden])) .unit>span{font-size:clamp(26px,12dvh,60px)}
+ .sep{font-size:clamp(25px,10dvh,52px)}
+ .timer{margin:4px 0 8px}
+ .unit small{margin-top:4px}
+ footer{padding:4px 12px}
+}
