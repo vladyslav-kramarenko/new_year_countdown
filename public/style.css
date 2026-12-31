@@ -34,3 +34,14 @@ footer::before{content:"";position:absolute;inset:-22px 0 0;z-index:-1;backgroun
 footer{font-size:11px;letter-spacing:.1em;}
 }
 body[data-theme="minimal"] footer::before{background:none;}
+
+/* New portrait artwork: full frame without artificial sky seam. */
+@media (orientation:portrait){
+.scene,body[data-scene="world"] .scene{background-image:url('/images/panoramas/universal.jpeg');background-size:cover;background-position:center;}
+body[data-scene="kyiv"] .scene{background-image:url('/images/panoramas/kyiv.jpeg');}
+body[data-scene="kharkiv"] .scene{background-image:url('/images/panoramas/kharkiv.jpeg');}
+body[data-scene="zagreb"] .scene{background-image:url('/images/panoramas/zagreb.jpeg');}
+body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vancouver.jpeg');}
+.scene::after{display:none;}
+}
+@media (orientation:landscape){body[data-scene="kharkiv"] .scene{background-image:url('/images/panoramas/kharkiv.jpeg');}}
