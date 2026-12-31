@@ -92,8 +92,10 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>!document.querySelector('#recordingPreview').disabled);
  await page.locator('#menuOpen').click();
  assert.match(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
+ await page.locator('#soundVolume').fill('37');
+ assert.equal(await page.locator('#soundVolumeValue').textContent(),'37%');
  await page.locator('#recordingPreview').click();
- await page.waitForFunction(()=>document.querySelector('#recordingPreview').textContent==='Зупинити');
+ await page.waitForFunction(()=>{const audio=document.querySelector('#midnightRecordingAudio');return audio&&!audio.paused&&Math.abs(audio.volume-.37)<.01});
  await page.locator('#recordingPreview').click();
  await page.waitForFunction(()=>document.querySelector('#recordingPreview').textContent==='Прослухати');
  await page.locator('#sound').check();
@@ -108,6 +110,7 @@ for (const [name, engine, viewport] of [
  await page.reload();
  await page.waitForFunction(()=>document.querySelector('#recordingPreview').disabled);
  assert.doesNotMatch(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
+ assert.equal(await page.locator('#soundVolume').inputValue(),'37');
  await page.clock.fastForward(33000);
  assert.ok(await page.locator('#timer').isVisible());
  assert.deepEqual(errors,[]);

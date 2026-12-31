@@ -111,7 +111,17 @@ const recordingCopy={
  ru:['Своя аудиозапись на полночь','Выберите аудиофайл (до 50 МБ). Хранится только на этом устройстве.','Прослушать','Остановить','Удалить','Стандартный звон','Готово — включите звук в полночь для воспроизведения.','Не удалось прочитать аудио. Выберите поддерживаемый файл до 50 МБ.','Запись доступна только на время визита — хранилище браузера недоступно.','Не удалось воспроизвести звук. Попробуйте включить звук снова.','Загрузка записи…','Не удалось удалить сохранённую запись. Попробуйте снова.'],
  hr:['Vlastiti zvuk u ponoć','Odaberite audio datoteku (do 50 MB). Sprema se samo na ovom uređaju.','Poslušaj','Zaustavi','Ukloni','Zadano zvono','Spremno — uključite zvuk u ponoć.','Audio se ne može učitati. Odaberite podržanu datoteku do 50 MB.','Dostupno samo tijekom ovog posjeta — pohrana nije dostupna.','Reprodukcija nije moguća. Ponovno uključite zvuk.','Učitavanje snimke…','Brisanje nije uspjelo. Pokušajte ponovno.']
 };
-let recordingBuffer=null,recordingName='',recordingSource=null,recordingStatus=5,recordingRevision=0;
+let recordingMedia=null,recordingURL='',recordingName='',recordingSource=false,recordingStatus=5,recordingRevision=0,playRevision=0,soundGain=null;
+const savedVolume=read('volume');
+let soundVolume=savedVolume===null?70:Math.max(0,Math.min(100,Number(savedVolume)||0));
+const volumeLabels={en:'Volume',uk:'Гучність',ru:'Громкость',hr:'Glasnoća'};
+const volumeRow=document.createElement('div');volumeRow.className='sound-volume';
+const volumeLabel=document.createElement('label');volumeLabel.htmlFor='soundVolume';
+const volumeValue=document.createElement('output');volumeValue.htmlFor='soundVolume';volumeValue.id='soundVolumeValue';
+const volumeInput=document.createElement('input');volumeInput.type='range';volumeInput.id='soundVolume';volumeInput.min='0';volumeInput.max='100';volumeInput.step='1';volumeInput.value=String(soundVolume);
+volumeRow.append(volumeLabel,volumeValue,volumeInput);$('sound').closest('label').after(volumeRow);
+volumeInput.oninput=()=>{soundVolume=Number(volumeInput.value);save('volume',soundVolume);if(soundGain)soundGain.gain.value=soundVolume/100;if(recordingMedia)recordingMedia.volume=soundVolume/100;renderRecording()};
+
 const recordingPanel=document.createElement('div');recordingPanel.className='recording-panel';
 const recordingLabel=document.createElement('label');recordingLabel.htmlFor='recordingFile';
 const recordingFile=document.createElement('input');recordingFile.id='recordingFile';recordingFile.type='file';recordingFile.accept='audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac';
@@ -120,47 +130,63 @@ const recordingInfo=document.createElement('p');recordingInfo.id='recordingInfo'
 const recordingActions=document.createElement('div');recordingActions.className='recording-actions';
 const recordingPreview=document.createElement('button');recordingPreview.type='button';recordingPreview.id='recordingPreview';
 const recordingRemove=document.createElement('button');recordingRemove.type='button';recordingRemove.id='recordingRemove';
-recordingActions.append(recordingPreview,recordingRemove);recordingPanel.append(recordingLabel,recordingHint,recordingFile,recordingInfo,recordingActions);$('sound').closest('label').after(recordingPanel);
+recordingActions.append(recordingPreview,recordingRemove);recordingPanel.append(recordingLabel,recordingHint,recordingFile,recordingInfo,recordingActions);volumeRow.after(recordingPanel);
 function renderRecording(){
  const t=recordingCopy[lang]||recordingCopy.en;
  recordingLabel.textContent=t[0];recordingHint.textContent=t[1];recordingPreview.textContent=recordingSource?t[3]:t[2];recordingRemove.textContent=t[4];
  recordingInfo.textContent=[recordingName,t[recordingStatus]].filter(Boolean).join(' · ');
- recordingPreview.disabled=!recordingBuffer;recordingRemove.disabled=!recordingBuffer&&![10,11].includes(recordingStatus);
+ volumeLabel.textContent=volumeLabels[lang]||volumeLabels.en;volumeValue.textContent=soundVolume+'%';volumeInput.value=String(soundVolume);recordingPreview.disabled=!recordingMedia;recordingRemove.disabled=!recordingMedia&&![10,11].includes(recordingStatus);
 }
-function audioContext(){return audio??=new (window.AudioContext||window.webkitAudioContext)()}
+function audioContext(){if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(!soundGain){soundGain=audio.createGain();soundGain.gain.value=soundVolume/100;soundGain.connect(audio.destination)}return audio}
 async function enableAudio(){const a=audioContext();if(a.state!=='running')await a.resume();return a.state==='running'}
-function stopRecording(){const source=recordingSource;recordingSource=null;if(source){source.onended=null;try{source.stop()}catch{}source.disconnect()}renderRecording()}
-function startRecording(){
- if(!recordingBuffer||!audio||audio.state!=='running')return false;
- stopRecording();const source=audio.createBufferSource();source.buffer=recordingBuffer;source.connect(audio.destination);recordingSource=source;
- source.onended=()=>{source.disconnect();if(recordingSource===source){recordingSource=null;renderRecording()}};
- source.start();renderRecording();return true;
+function stopRecording(){++playRevision;recordingSource=false;if(recordingMedia){recordingMedia.pause();if(recordingMedia.readyState)recordingMedia.currentTime=0;recordingMedia.muted=false}renderRecording()}
+async function startRecording(){
+ if(!recordingMedia)return false;
+ stopRecording();const media=recordingMedia,revision=++playRevision;media.volume=soundVolume/100;recordingSource=true;renderRecording();
+ try{await media.play();return revision===playRevision}catch{if(revision===playRevision){recordingSource=false;recordingStatus=9;renderRecording()}return false}
 }
-async function decodeRecording(blob){validateRecording(blob);return audioContext().decodeAudioData(await blob.arrayBuffer())}
+function clearRecordingMedia(){stopRecording();if(recordingMedia){recordingMedia.removeAttribute('src');recordingMedia.load();recordingMedia.remove()}if(recordingURL)URL.revokeObjectURL(recordingURL);recordingMedia=null;recordingURL=''}
+async function decodeRecording(blob){
+ validateRecording(blob);const url=URL.createObjectURL(blob),media=new Audio();media.preload='auto';
+ try{await new Promise((resolve,reject)=>{media.addEventListener('loadedmetadata',resolve,{once:true});media.addEventListener('error',()=>reject(new Error('decode')),{once:true});media.src=url;media.load()});return {media,url}}catch(error){URL.revokeObjectURL(url);throw error}
+}
+function adoptRecording({media,url},name){
+ clearRecordingMedia();recordingMedia=media;recordingURL=url;recordingName=name;media.id='midnightRecordingAudio';media.hidden=true;document.body.append(media);media.volume=soundVolume/100;
+ media.addEventListener('ended',()=>{if(recordingMedia===media){recordingSource=false;renderRecording()}});
+}
 async function loadSavedRecording(){
  const revision=recordingRevision;
- try{const saved=await readRecording();if(!saved?.blob||revision!==recordingRevision)return;const buffer=await decodeRecording(saved.blob);if(revision!==recordingRevision)return;recordingBuffer=buffer;recordingName=saved.name;recordingStatus=6;renderRecording()}catch{/* no saved playable recording; keep the built-in chime */}
+ try{const saved=await readRecording();if(!saved?.blob||revision!==recordingRevision)return;const decoded=await decodeRecording(saved.blob);if(revision!==recordingRevision){URL.revokeObjectURL(decoded.url);return}adoptRecording(decoded,saved.name);recordingStatus=6;renderRecording()}catch{/* no saved playable recording; keep built-in chime */}
 }
 recordingFile.onchange=async()=>{
  const file=recordingFile.files[0];recordingFile.value='';if(!file)return;
  const revision=++recordingRevision;recordingStatus=10;renderRecording();
  try{
-  const buffer=await decodeRecording(file);if(revision!==recordingRevision)return;
-  stopRecording();recordingBuffer=buffer;recordingName=file.name;recordingStatus=6;
+  const decoded=await decodeRecording(file);if(revision!==recordingRevision){URL.revokeObjectURL(decoded.url);return}
+  adoptRecording(decoded,file.name);recordingStatus=6;
   try{await writeRecording(file,file.name)}catch{if(revision===recordingRevision)recordingStatus=8}
  }catch{if(revision===recordingRevision)recordingStatus=7}
  if(revision===recordingRevision)renderRecording();
 };
-recordingPreview.onclick=async()=>{
- if(recordingSource){stopRecording();return}
- try{if(!await enableAudio()||!startRecording())throw new Error('playback')}catch{recordingStatus=9;renderRecording()}
-};
+recordingPreview.onclick=()=>{if(recordingSource)stopRecording();else startRecording()};
 recordingRemove.onclick=async()=>{
- const revision=++recordingRevision;stopRecording();recordingBuffer=null;recordingName='';recordingStatus=10;renderRecording();
+ const revision=++recordingRevision;clearRecordingMedia();recordingName='';recordingStatus=10;renderRecording();
  try{await removeRecording();if(revision===recordingRevision){recordingStatus=5;renderRecording()}}catch{if(revision===recordingRevision){recordingStatus=11;renderRecording()}}
 };
-$('sound').onchange=async e=>{sound=e.target.checked;if(!sound){stopRecording();return}try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;$('status').textContent=tr('soundFail')}};
-function chime(){if(!sound||!audio||audio.state!=='running')return;if(recordingBuffer&&startRecording())return;const t=audio.currentTime;for(let i=0;i<3;i++){const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=[523.25,659.25,783.99][i];gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.055,t+.04);gain.gain.exponentialRampToValueAtTime(.0001,t+2.5+i*.3);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+3.4)}}
+$('sound').onchange=async e=>{
+ sound=e.target.checked;if(!sound){stopRecording();return}
+ if(recordingMedia){
+  // Prime this media element within the actual user gesture, silently; this
+  // enables delayed playback on browsers with gesture/autoplay restrictions.
+  const media=recordingMedia,revision=++playRevision;media.muted=true;
+  const backup=enableAudio().catch(()=>false);
+  try{await media.play();if(revision===playRevision){media.pause();media.currentTime=0;media.muted=false}}catch{if(revision===playRevision){media.muted=false;recordingStatus=9;renderRecording()}}
+  void backup;return;
+ }
+ try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;$('status').textContent=tr('soundFail')}
+};
+function builtInChime(){if(!audio||audio.state!=='running'||!soundGain)return;const t=audio.currentTime;for(let i=0;i<3;i++){const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=[523.25,659.25,783.99][i];gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.055,t+.04);gain.gain.exponentialRampToValueAtTime(.0001,t+2.5+i*.3);osc.connect(gain);gain.connect(soundGain);osc.start(t);osc.stop(t+3.4)}}
+function chime(){if(!sound)return;if(recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}builtInChime()}
 $('demo').onclick=()=>{demoStart=Date.now();demoEnd=demoStart+10000;lastCelebration='';closeMenu();tick()};$('share').onclick=async()=>{const u=selectionURL();try{await navigator.clipboard.writeText(u.href);$('status').textContent=tr('copied')}catch{history.replaceState(null,'',u);$('status').textContent=tr('copyFail')}};
 
 function formatLocal(p){const d=new Date(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second));const date=new Intl.DateTimeFormat(lang,{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);return `${tr('now')}: ${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')} · ${date}`;}
