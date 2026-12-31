@@ -73,3 +73,11 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 @media (orientation:landscape){body[data-scene="madrid"] .scene{background-image:url('/images/panoramas/madrid-landscape.jpg');}}
 
 @media (orientation:portrait){body[data-scene="london"] .scene{background-image:url('/images/panoramas/london-portrait.jpg');}}
+
+@media (orientation:portrait){body[data-scene="israel"] .scene{background-image:url('/images/panoramas/israel-portrait.jpg');}}
+
+@media (orientation:landscape){body[data-scene="israel"] .scene{background-image:url('/images/panoramas/israel-landscape.jpg');}}
+
+@media (orientation:portrait){body[data-scene="russia"] .scene{background-image:url('/images/panoramas/russia-portrait.jpg');}}
+
+@media (orientation:landscape){body[data-scene="russia"] .scene{background-image:url('/images/panoramas/russia-landscape.jpg');}}
