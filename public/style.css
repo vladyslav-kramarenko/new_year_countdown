@@ -50,8 +50,10 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 
 .favorite-heading{flex-basis:100%;font-size:12px;color:#d2b47a;letter-spacing:.08em;text-transform:uppercase}
 
-body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris.jpg');}
-body[data-scene="vienna"] .scene{background-image:url('/images/panoramas/vienna.jpg');}
+@media (orientation:portrait){body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris.jpg');}}
+@media (orientation:portrait){body[data-scene="vienna"] .scene{background-image:url('/images/panoramas/vienna.jpg');}}
 
-body[data-scene="krakow"] .scene{background-image:url('/images/panoramas/krakow.jpg');}
-body[data-scene="madrid"] .scene{background-image:url('/images/panoramas/madrid.jpg');}
+@media (orientation:portrait){body[data-scene="krakow"] .scene{background-image:url('/images/panoramas/krakow.jpg');}}
+@media (orientation:portrait){body[data-scene="madrid"] .scene{background-image:url('/images/panoramas/madrid.jpg');}}
+
+@media (orientation:landscape){body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris-landscape.jpg');}body[data-scene="london"] .scene{background-image:url('/images/panoramas/london-landscape.jpg');}}
