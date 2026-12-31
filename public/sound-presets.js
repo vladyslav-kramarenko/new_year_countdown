@@ -1,42 +1,18 @@
-// Public-domain compositions, taken from the specified historical scores.
-// No third-party recordings: all tones are synthesized by BigMoment.
-// See README.md for score provenance. ABC first-voice notation is condensed
-// to pitch and relative eighth-note duration (accidentals explicit).
-const note=(midi,duration=1)=>[midi,duration];
-const tune=(source,style,tempo,notes)=>({source,style,tempo,notes});
+// Recorded public-domain / CC0 soundtracks are local static MP3 assets.
+// See AUDIO-SOURCES.md for the recording license, provenance and mastering.
 export const presets=Object.freeze({
- chime:tune('BigMoment chime','bell',120,[]),
- 'old-year':tune('Auld Lang Syne (old tune), Scots Musical Museum no. 413, 1796','bell',120,[
- note(69),note(74,1.5),note(74,.5),note(76),note(78),note(69,1.5),note(71,.5),note(69),note(66),
- note(74,1.5),note(78,.5),note(76,1.5),note(74,.5),note(71,2),note(74,.5),note(71,1.5),
- note(69,1.5),note(66,.5),note(64),note(62),note(64,1.5),note(62,.5),note(64,1.5),note(66,.5),
- note(69,2),note(71,1.5),note(69,.5),note(69,3),note(69),
- note(74,2),note(76),note(78),note(69,1.5),note(71,.5),note(69),note(66),
- note(74,1.5),note(78,.5),note(76),note(74),note(71,3),note(74,.5),note(71,.5),
- note(69),note(66),note(64),note(62),note(64,1.5),note(62,.5),note(64),note(66),
- note(69,2),note(71,1.5),note(69,.5),note(74,3)
- ]),
- 'morning':tune('New Year’s Day in the Morning, Thompson’s Compleat Collection of 200 Favourite Country Dances, vol. 1, no. 104 (1757)','folk',154,[
- note(69,2),note(73),note(74,2),note(78),note(76),note(73),note(69),note(73),note(71),note(69),
- note(78),note(74),note(78),note(76),note(73),note(69),note(68),note(71),note(69),note(68),note(66),note(64),
- note(69,2),note(73),note(74,2),note(78),note(76),note(73),note(69),note(73),note(71),note(69),
- note(80),note(83),note(81),note(80),note(78),note(76),note(71),note(73),note(75),note(76,3),
- note(69),note(76),note(74),note(73),note(71),note(69),note(67),note(66),note(67),note(66),note(64),note(62),
- note(74),note(78),note(76),note(74),note(73),note(71),note(69),note(66),note(69),note(68),note(66),note(64),
- note(80),note(83),note(81),note(80),note(78),note(76),note(74),note(71),note(74),note(73),note(71),note(69),
- note(78),note(74),note(78),note(76),note(73),note(69),note(64),note(66),note(68),note(69,3)
- ]),
- 'happy-year':tune('A Happy New Year, The Story of the Jubilee Singers; With Their Songs, Hodder and Stoughton, no. 92 p. 213 (1875)','soft',104,[
- note(60),note(60),note(65,2),note(69,2),note(69,2),note(67,4),note(60),note(60),
- note(67,2),note(70,2),note(70,2),note(69,4),note(65),note(65),note(69,2),note(72,.5),note(69,1.5),note(69),note(69),
- note(70,2),note(74,.5),note(70,1.5),note(70),note(70),note(69,2),note(70,2),note(67,2),note(65,4)
- ]),
- greeting:tune('Spoken greeting and BigMoment chime','bell',120,[])
+ chime:{source:'BigMoment original chime',style:'bell',tempo:120,notes:[]},
+ orchestra:{source:'Auld Lang Syne — United States Navy Band (1997)',url:'/audio/navy.mp3'},
+ party:{source:'Auld Lang Syne (Synth Wave) — HoliznaCC0',url:'/audio/synth.mp3'},
+ lofi:{source:'Auld Lang Syne (Lo-Fi) — HoliznaCC0',url:'/audio/lofi.mp3'},
+ winter:{source:'Christmas Day — TRG Banks',url:'/audio/orchestral.mp3'},
+ greeting:{source:'Spoken greeting and BigMoment original chime',style:'bell',tempo:120,notes:[]}
 });
-export function validPreset(id){return Object.hasOwn(presets,id)?id:'chime'}
+const legacy={'old-year':'orchestra',morning:'party','happy-year':'lofi'};
+export function validPreset(id){return Object.hasOwn(presets,id)?id:Object.hasOwn(legacy,id)?legacy[id]:'chime'}
 const frequency=midi=>440*2**((midi-69)/12);
 export function schedulePreset(context,destination,id){
- const preset=presets[validPreset(id)],voices=[],start=context.currentTime+.025;
+ const preset=presets[validPreset(id)].url?presets.chime:presets[validPreset(id)],voices=[],start=context.currentTime+.025;
  function voice(midi,at,hold,style,amount=1){
   const base=frequency(midi),parts=style==='bell'?[[1,.105],[2,.022],[3.01,.011]]:style==='folk'?[[1,.10],[2,.035],[3,.015]]:[[1,.105],[2,.035],[3,.009]];
   const duration=style==='bell'?Math.max(hold+.35,.85):style==='folk'?hold+.07:Math.max(hold+.28,.4);
@@ -48,10 +24,10 @@ export function schedulePreset(context,destination,id){
  return {duration:time-start+1,stop(){for(const [osc,gain] of voices){try{osc.stop();gain.disconnect()}catch{}}}};
 }
 
-// Render the public-domain melody into a browser-local PCM WAV. Native
+// Render the original fallback chime into a browser-local PCM WAV. Native
 // HTMLAudio handles delayed playback on engines that suspend Web Audio.
 export function makePresetWave(id,sampleRate=22050){
- const preset=presets[validPreset(id)],eighth=30/preset.tempo;
+ const preset=presets[validPreset(id)].url?presets.chime:presets[validPreset(id)],eighth=30/preset.tempo;
  let cursor=.025;const events=[];
  if(!preset.notes.length){for(const midi of [72,76,79])events.push({midi,time:cursor,hold:2.3,style:'bell',amount:.7});cursor+=2.8}
  else for(const [midi,duration] of preset.notes){events.push({midi,time:cursor,hold:duration*eighth*.95,style:preset.style,amount:1});cursor+=duration*eighth}

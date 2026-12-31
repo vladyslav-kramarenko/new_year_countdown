@@ -124,14 +124,21 @@ for (const [name, engine, viewport] of [
  assert.equal(await page.locator('#soundVolume').inputValue(),'37');
  await page.locator('#menuOpen').click();
  assert.equal(await page.locator('#presetChoice').inputValue(),'chime');
- await page.locator('#presetChoice').selectOption('morning');
+ // Every real recording must load and play through the native media element.
+ for(const [id,path] of [['orchestra','navy'],['lofi','lofi'],['winter','orchestral']]){
+  await page.locator('#presetChoice').selectOption(id);
+  await page.locator('#presetPreview').click();
+  await page.waitForFunction(path=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&a.currentSrc.endsWith('/audio/'+path+'.mp3')&&a.duration>40&&Math.abs(a.volume-.37)<.01},path);
+  await page.locator('#presetPreview').click();
+ }
+ await page.locator('#presetChoice').selectOption('party');
  await page.locator('#presetPreview').click();
- await page.waitForFunction(()=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&Math.abs(a.volume-.37)<.01});
+ await page.waitForFunction(()=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&a.currentSrc.endsWith('/audio/synth.mp3')&&a.duration>40&&Math.abs(a.volume-.37)<.01});
  await page.locator('#presetPreview').click();
  await page.waitForFunction(()=>document.querySelector('#presetPreview').textContent==='Прослухати вибраний звук');
  await page.locator('#done').click();
  await page.reload();
- await page.waitForFunction(()=>document.querySelector('#presetChoice')?.value==='morning');
+ await page.waitForFunction(()=>document.querySelector('#presetChoice')?.value==='party');
  await page.locator('#menuOpen').click();await page.locator('#sound').check();await page.locator('#demo').click();
  await page.clock.fastForward(11000);
  await page.waitForFunction(()=>{const a=document.querySelector('#midnightPresetAudio');return a&&!a.paused&&Math.abs(a.volume-.37)<.01});
