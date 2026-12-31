@@ -12,3 +12,12 @@ body[data-scene="vancouver"] .scene{background-image:url('/vancouver.webp')}body
 .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07142e 0%,#07142e 32%,#07142e00 72%);}
 .shade{background:linear-gradient(180deg,#03091c20 0%,#03091c08 55%,#03091c35 100%);}
 }
+
+/* Personal appearance; classic remains unchanged. */
+.timer { scale: var(--personal-scale,1); }
+body[data-theme="winter"] .scene { filter: saturate(.65) hue-rotate(12deg); }
+body[data-theme="party"] .scene { filter: saturate(1.5); }
+body[data-theme="party"] .year { color: #ffc1f4; }
+body[data-theme="minimal"] .scene, body[data-theme="minimal"] #effects { visibility:hidden; }
+#timerScale, #customGreeting, #importPrefs { width:100%; box-sizing:border-box; }
+#customGreeting { padding:10px; border-radius:8px; background:#10182b; color:white; border:1px solid #777; }
