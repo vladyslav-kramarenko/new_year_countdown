@@ -11,3 +11,5 @@ Timezone locations: IANA tzdb system `zone.tab` (2026c); representative cities a
 
 Custom midnight audio: choose a supported local file up to 50 MB, preview or remove it in settings, and enable Midnight sound. The recording is retained using browser IndexedDB where available, never uploaded to a server. Browsers may require a user gesture after a reload before any sound can play.
  Volume is adjustable from 0–100% and remembered on the device (default 70%).
+
+Routing: the homepage selects the nearest available event (currently New Year), while explicit event pages live under /new-year/. Former geographic paths permanently redirect to their matching New Year pages. Favorite cities appear in a compact clickable dock.

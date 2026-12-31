@@ -118,3 +118,18 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 .sound-volume label{margin:0!important}
 .sound-volume output{font-size:12px;color:#dfc899;font-variant-numeric:tabular-nums}
 .sound-volume input{grid-column:1/-1;width:100%;accent-color:#e6bd78;margin:0;min-height:28px}
+
+/* Compact, clickable, city-photo favorites, visible only when saved. */
+footer{flex-direction:column;gap:9px}
+.footer-caption{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.home-event-link{color:#f5daa6;text-decoration:none;font-size:.94em;letter-spacing:.03em;border-bottom:1px solid #e6bd7860}
+.favorite-dock{display:flex;gap:12px;max-width:min(100%,780px);padding:4px 2px 6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;align-items:flex-start}
+.favorite-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;max-width:84px;color:#ede8dd;background:none;border:0;padding:4px 2px;border-radius:9px;text-shadow:0 2px 6px #000;letter-spacing:0}
+.favorite-circle{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid #fff6;background:#152238d9 center/cover no-repeat;box-shadow:0 2px 10px #0008;flex-shrink:0}
+.favorite-flag{font-size:24px;line-height:1}
+.favorite-circle.has-photo .favorite-flag{position:absolute;right:-4px;bottom:-3px;border-radius:50%;background:#111b2d;border:1px solid #fff4;font-size:15px;padding:3px}
+.favorite-name{font-size:11px;line-height:1.15;max-width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.favorite-tile[aria-pressed="true"] .favorite-circle{box-shadow:0 0 0 2px #f4d59b,0 0 18px #e7b77380;border-color:#f4d59b}
+.favorite-tile[aria-pressed="true"] .favorite-name{color:#ffe1a4}
+@media(max-width:600px){.favorite-dock{gap:7px}.favorite-tile{min-width:56px}.favorite-circle{width:43px;height:43px}.favorite-name{font-size:10px;max-width:68px}}
+@media(max-height:520px) and (orientation:landscape){footer{gap:2px}.favorite-dock{padding:0;gap:8px}.favorite-circle{width:35px;height:35px}.favorite-name{font-size:9px}}

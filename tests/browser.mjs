@@ -51,6 +51,12 @@ for (const [name, engine, viewport] of [
  assert.equal(await page.locator('#city').inputValue(),'kharkiv');
  await page.locator('#done').click();
  assert.equal(await page.locator('#heading').textContent(),'До Нового року');
+ assert.equal(await page.locator('#favoriteDock button').count(),2);
+ assert.ok(await page.locator('#favoriteDock button[data-city="kyiv"]').isVisible());
+ await page.locator('#favoriteDock button[data-city="kyiv"]').click();
+ assert.match(await page.locator('#place').textContent(),/Київ/);
+ await page.locator('#favoriteDock button[data-city="kharkiv"]').click();
+ assert.match(await page.locator('#place').textContent(),/Харків/);
  await page.reload();
  await page.waitForFunction(()=>document.documentElement.lang==='uk');
  assert.match(await page.locator('#place').textContent(),/Харків/);
@@ -73,14 +79,16 @@ for (const [name, engine, viewport] of [
  await page.reload();
  await page.waitForFunction(()=>document.body.dataset.scene==='canada');
  assert.match(await page.locator('#place').textContent(),/Вікторія/);
- for(const [path,id,scene] of [['/ukraine/kharkiv/','kharkiv','kharkiv'],['/italy/rome/','rome','rome'],['/czechia/prague/','prague','prague'],['/canada/toronto/','toronto','toronto'],['/usa/new-york/','new-york','new-york']]){
+ for(const [path,id,scene] of [['/new-year/ukraine/kharkiv/','kharkiv','kharkiv'],['/new-year/italy/rome/','rome','rome'],['/new-year/czechia/prague/','prague','prague'],['/new-year/canada/toronto/','toronto','toronto'],['/new-year/usa/new-york/','new-york','new-york']]){
   assert.equal((await page.goto('http://127.0.0.1:8080'+path)).status(),200);
   await page.waitForFunction(s=>document.body.dataset.scene===s,scene);
   await page.locator('#menuOpen').click();
   assert.equal(await page.locator('#city').inputValue(),id);
   await page.locator('#done').click();
  }
- await page.goto('http://127.0.0.1:8080/?tz=Europe%2FKyiv&lang=uk');
+ await page.goto('http://127.0.0.1:8080/new-year/?tz=Europe%2FKyiv&lang=uk');
+ assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://bigmoment.app/new-year/');
+ assert.equal(await page.locator('body').getAttribute('data-event'),'new-year');
  await page.waitForFunction(()=>document.body.dataset.scene==='kyiv');
  assert.match(await page.locator('#place').textContent(),/Київ/);
  await page.locator('#menuOpen').click();
