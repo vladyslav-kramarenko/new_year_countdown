@@ -9,6 +9,18 @@ test('Canadian edge metadata corrects ambiguous US Pacific browser zone',()=>{
  assert.equal(detectCity('America/Los_Angeles','en-US',{...geo,city:'Coquitlam'}).id,'vancouver');
  assert.equal(detectCity('America/Los_Angeles','en-US',{country:'CA'}).id,'vancouver');
 });
+test('Phoenix fixed UTC-7 browser zone resolves to Canada only with Canadian hints',()=>{
+ const geo={country:'CA',timezone:'America/Vancouver',city:'Vancouver'};
+ assert.equal(detectCity('America/Phoenix','en-US',geo).id,'vancouver');
+ assert.equal(detectCity('US/Arizona','en-US',geo).id,'vancouver');
+ assert.equal(detectCity('America/Phoenix','en-US',{...geo,city:'Victoria'}).id,'victoria');
+ assert.equal(detectCity('America/Phoenix','en-US',{...geo,city:'Coquitlam'}).id,'vancouver');
+ assert.equal(detectCity('America/Phoenix','en-US',{country:'CA',timezone:'America/Phoenix'}).id,'vancouver');
+ assert.equal(detectCity('America/Phoenix','en-US',{country:'CA',timezone:'America/Whitehorse'}).zone,'America/Whitehorse');
+ assert.equal(detectCity('America/Phoenix','en-CA').id,'vancouver');
+ assert.equal(detectCity('America/Phoenix','en-US').id,'phoenix');
+ assert.equal(detectCity('America/Phoenix','en-CA',{country:'US',timezone:'America/Phoenix',city:'Phoenix'}).id,'phoenix');
+});
 test('Canada locale is a fallback only, actual US edge overrides locale; specific Canada zone preserved with VPN',()=>{
  assert.equal(detectCity('America/Los_Angeles','en-CA').id,'vancouver');
  assert.equal(detectCity('America/Los_Angeles','ca').id,'los-angeles');

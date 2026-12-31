@@ -175,10 +175,10 @@ for (const [name, engine, viewport] of [
 }
 
 // Pacific aliases: edge request may correct country, but never a manual/city URL.
-{
+for(const timezoneId of ['America/Los_Angeles','America/Phoenix']){
  const browser=await chromium.launch();
  try{
- const page=await browser.newPage({viewport:{width:390,height:844},timezoneId:'America/Los_Angeles',locale:'en-US'});
+ const page=await browser.newPage({viewport:{width:390,height:844},timezoneId,locale:'en-US'});
  await page.route('**/api/location',route=>route.fulfill({json:{country:'CA',timezone:'America/Vancouver',city:'Vancouver'}}));
  await page.goto('http://127.0.0.1:8080/');
  await page.waitForFunction(()=>document.querySelector('#place').textContent==='Vancouver, Canada');
@@ -189,6 +189,12 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>document.querySelector('#place').textContent==='Vancouver, Canada');
  await page.goto('http://127.0.0.1:8080/new-year/usa/new-york/');
  await page.waitForFunction(()=>document.querySelector('#place').textContent==='New York, United States');
- console.log('Canada Pacific auto-detection and manual override passed');
+ if(timezoneId==='America/Phoenix'){
+ const arizona=await browser.newPage({timezoneId,locale:'en-CA'});
+ await arizona.route('**/api/location',route=>route.fulfill({json:{country:'US',timezone:'America/Phoenix',city:'Phoenix'}}));
+ await arizona.goto('http://127.0.0.1:8080/');
+ await arizona.waitForFunction(()=>document.querySelector('#place').textContent==='Phoenix, United States');
+ }
+ console.log(timezoneId+' Canada Pacific auto-detection and manual override passed');
  }finally{await browser.close()}
 }

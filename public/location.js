@@ -1,6 +1,6 @@
 import {zones} from './zones.js';
 import {citiesFor,cityForZone} from './cities.js';
-const aliases={'Europe/Kiev':'Europe/Kyiv','Canada/Pacific':'America/Vancouver','Canada/Eastern':'America/Toronto','Canada/Mountain':'America/Edmonton','Canada/Central':'America/Winnipeg','Canada/Atlantic':'America/Halifax','Canada/Newfoundland':'America/St_Johns','US/Pacific':'America/Los_Angeles','US/Eastern':'America/New_York','US/Mountain':'America/Denver','US/Central':'America/Chicago'};
+const aliases={'Europe/Kiev':'Europe/Kyiv','Canada/Pacific':'America/Vancouver','Canada/Eastern':'America/Toronto','Canada/Mountain':'America/Edmonton','Canada/Central':'America/Winnipeg','Canada/Atlantic':'America/Halifax','Canada/Newfoundland':'America/St_Johns','US/Pacific':'America/Los_Angeles','US/Eastern':'America/New_York','US/Mountain':'America/Denver','US/Arizona':'America/Phoenix','US/Central':'America/Chicago'};
 const canonical=z=>{try{return new Intl.DateTimeFormat('en',{timeZone:z}).resolvedOptions().timeZone}catch{return z}};
 const normalize=z=>aliases[z]||z;
 export function findZone(raw,country){
@@ -11,6 +11,8 @@ export function findZone(raw,country){
 }
 const canadaPeers={
  'America/Los_Angeles':['America/Vancouver','America/Whitehorse','America/Dawson'],
+ // Some devices use Arizona's fixed UTC-7 for western Canadian time zones.
+ 'America/Phoenix':['America/Vancouver','America/Whitehorse','America/Dawson','America/Creston','America/Dawson_Creek','America/Fort_Nelson'],
  'America/Denver':['America/Edmonton','America/Cambridge_Bay','America/Inuvik','America/Yellowknife'],
  'America/Chicago':['America/Winnipeg','America/Regina','America/Rankin_Inlet','America/Resolute','America/Swift_Current'],
  'America/New_York':['America/Toronto','America/Iqaluit','America/Atikokan']
