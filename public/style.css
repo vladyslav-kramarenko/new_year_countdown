@@ -158,12 +158,12 @@ body{min-height:100vh;min-height:100svh;min-height:100dvh}
 /* Let the skyline breathe: favorites occupy the sky immediately below the header. */
 .favorite-dock{align-self:center;flex-shrink:0;justify-content:safe center;margin:-10px auto 0;padding:7px 12px 9px;max-width:min(94%,780px);gap:14px;z-index:2}
 .favorite-circle{background-color:#152238e8}.favorite-name{text-shadow:0 1px 4px #000,0 2px 8px #000}
-body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-14vh)}
+body.has-favorites .center{transform:translateY(-14vh)}
 @media(orientation:portrait){
  .top{padding:16px 18px 10px}
  .favorite-dock{margin:0 auto;max-width:100%;padding:3px 12px 8px;gap:10px}
  .favorite-tile{min-width:58px}.favorite-circle{width:43px;height:43px}
- body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-12vh)}
+ body.has-favorites .center{transform:translateY(-12vh)}
  footer{padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:0}
  footer::before{background:linear-gradient(transparent,#03071170)}
  .footer-caption .footer-line{display:none}
@@ -171,7 +171,10 @@ body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-14vh)}
  .footer-caption:has(.home-event-link) #footerText{display:none}
  body:not(.remote-navigation) #quickSound,body:not(.remote-navigation) #quickFirework{display:none}
 }
-@media(max-height:520px) and (orientation:landscape){.favorite-dock{margin:0;padding:0 10px 2px;gap:8px}body:has(.favorite-dock:not([hidden])) .center{transform:translateY(-5vh)}}
+@media(max-height:520px) and (orientation:landscape){.favorite-dock{margin:0;padding:0 10px 2px;gap:8px}body.has-favorites .center{transform:translateY(-5vh)}}
 /* Favorites are in the layout flow; never translate the timer into the dock. */
-body:has(.favorite-dock:not([hidden])) .center{transform:none}
-@media(orientation:portrait){body:has(.favorite-dock:not([hidden])) .center{margin-top:clamp(18px,4vh,44px);margin-bottom:auto;transform:none}}
+body.has-favorites .center{transform:none}
+@media(orientation:portrait){body.has-favorites .center{margin-top:clamp(18px,4vh,44px);margin-bottom:auto;transform:none}}
+@media (orientation:landscape) and (min-height:650px){body.has-favorites .center{margin-top:clamp(14px,3vh,36px);margin-bottom:auto;transform:none}}
+@media(min-width:2200px) and (min-height:1200px){.center{width:min(94%,2450px)}.year{font-size:clamp(170px,9vw,310px)}.unit>span{font-size:clamp(180px,9vw,310px)}.timer:has(#daysUnit:not([hidden])) .unit>span{font-size:clamp(120px,7vw,240px)}.sep{font-size:clamp(110px,7vw,210px)}.unit small{font-size:26px}.location,.local{font-size:23px}h1{font-size:42px}.quick-action{min-height:68px;font-size:20px}.menu-button{width:68px;height:68px}.favorite-circle{width:64px;height:64px}.favorite-name{font-size:15px}}
+.preset-panel{margin:0 0 12px}.preset-panel label{margin:0 0 6px!important}.preset-panel .action{padding-inline:6px}

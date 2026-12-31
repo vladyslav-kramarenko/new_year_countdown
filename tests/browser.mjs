@@ -54,6 +54,7 @@ for (const [name, engine, viewport] of [
  assert.equal(await page.locator('#favoriteDock button').count(),2);
  assert.ok(await page.locator('#favoriteDock').evaluate(el=>el.getBoundingClientRect().bottom <= document.querySelector('#main').getBoundingClientRect().top+1));
  assert.ok(await page.locator('#favoriteDock button[data-city="kyiv"]').isVisible());
+ await page.screenshot({path:'artifacts/'+name+'-favorites.png'});
  await page.locator('#favoriteDock button[data-city="kyiv"]').click();
  assert.match(await page.locator('#place').textContent(),/Київ/);
  await page.locator('#favoriteDock button[data-city="kharkiv"]').click();
@@ -103,6 +104,7 @@ for (const [name, engine, viewport] of [
  assert.match(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
  await page.locator('#soundVolume').fill('37');
  assert.equal(await page.locator('#soundVolumeValue').textContent(),'37%');
+ assert.equal(await page.locator('#presetChoice').inputValue(),'custom');
  await page.locator('#recordingPreview').click();
  await page.waitForFunction(()=>{const audio=document.querySelector('#midnightRecordingAudio');return audio&&!audio.paused&&Math.abs(audio.volume-.37)<.01});
  await page.locator('#recordingPreview').click();
@@ -120,6 +122,17 @@ for (const [name, engine, viewport] of [
  await page.waitForFunction(()=>document.querySelector('#recordingPreview').disabled);
  assert.doesNotMatch(await page.locator('#recordingInfo').textContent(),/midnight-test.wav/);
  assert.equal(await page.locator('#soundVolume').inputValue(),'37');
+ await page.locator('#menuOpen').click();
+ assert.equal(await page.locator('#presetChoice').inputValue(),'chime');
+ await page.locator('#presetChoice').selectOption('morning');
+ await page.locator('#presetPreview').click();
+ await page.waitForFunction(()=>document.querySelector('#presetPreview').textContent==='Зупинити');
+ await page.locator('#presetPreview').click();
+ await page.waitForFunction(()=>document.querySelector('#presetPreview').textContent==='Прослухати вибраний звук');
+ await page.locator('#done').click();
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#presetChoice')?.value==='morning');
+
  await page.clock.fastForward(33000);
  assert.ok(await page.locator('#timer').isVisible());
  assert.deepEqual(errors,[]);

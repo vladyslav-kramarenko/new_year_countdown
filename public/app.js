@@ -6,6 +6,7 @@ import { citiesFor, cityById, cityBySlug, cityForZone, cityLabel, restoreCity, c
 import { civilParts, splitSeconds, offsetLabel } from './time.js';
 import { eventForRoute } from './events.js';
 import { setupRemote } from './remote.js';
+import { presets, validPreset, schedulePreset } from './sound-presets.js';
 const $=id=>document.getElementById(id);
 const translations={
  en:{brand:'MIDNIGHT',heading:'New Year Countdown',days:'Days',hours:'Hours',minutes:'Minutes',seconds:'Seconds',wish:'Happy New Year!',footer:'ONE WORLD · MANY MIDNIGHTS',settingsEyebrow:'Make it yours',settings:'Settings',location:'Location',country:'Country',city:'City',language:'Language',display:'Display',animation:'Fireworks & atmosphere',sound:'Midnight sound',fullscreen:'Enter full screen',exit:'Exit full screen',demo:'Rehearse midnight',share:'Copy countdown link',done:'Done',now:'Local time',demoLabel:'Midnight rehearsal',copied:'Link copied',copyFail:'Copy the link from your address bar.',fullFail:'Full screen is unavailable in this browser. Try your browser or TV’s full-screen mode.',local:'My time zone',open:'Open settings',close:'Close settings',soundFail:'Sound could not be enabled.',fallback:'If your device clock is incorrect, the countdown may be inaccurate.'},
@@ -119,13 +120,13 @@ function renderFavorites(){
   const name=document.createElement('span');name.className='favorite-name';name.textContent=cityName(c);
   tile.append(circle,name);favoriteDock.append(tile);
  }
- favoriteDock.hidden=!favoriteDock.childElementCount;
+ favoriteDock.hidden=!favoriteDock.childElementCount;document.body.classList.toggle('has-favorites',!favoriteDock.hidden);
 
  const exists=favorites.some(match);const add=button((exists?'★ ':'☆ ')+(exists?labels[2]:labels[1]),()=>{save('favorites',JSON.stringify(exists?favorites.filter(f=>!match(f)):[...favorites,current].slice(0,20)));renderFavorites()},exists);quick.append(add);
  if(previousCity){const replacement=Array.from(favoriteDock.querySelectorAll('button')).find(b=>b.dataset.city===previousCity);replacement?.focus({preventScroll:true})}else if(previousQuickIndex>=0){const buttons=quick.querySelectorAll('button');buttons[Math.min(previousQuickIndex,buttons.length-1)]?.focus({preventScroll:true})}
 }
 
-function choose(city){if(!city||!validZone(city.zone))return;stopRecording();delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle;$('heading').textContent=tr('heading');selectedCity=city;country=city.cc;zone=city.zone;save('country',country);save('zone',zone);save('city',city.id);history.replaceState(null,'',selectionURL());demoStart=demoEnd=null;lastCelebration='';currentDateKey='';renderSelection();tick();}
+function choose(city){if(!city||!validZone(city.zone))return;stopPreset();stopRecording();delete document.body.dataset.pageScene;delete document.body.dataset.pageTitle;$('heading').textContent=tr('heading');selectedCity=city;country=city.cc;zone=city.zone;save('country',country);save('zone',zone);save('city',city.id);history.replaceState(null,'',selectionURL());demoStart=demoEnd=null;lastCelebration='';currentDateKey='';renderSelection();tick();}
 $('country').onchange=e=>{const cc=e.target.value;clearCountrySearch();choose(cityForZone(cc,defaultCities[cc]||zones[cc][0])||citiesFor(cc).find(c=>validZone(c.zone)))};$('city').onchange=e=>choose(cityById(country,e.target.value));$('lang').onchange=e=>{lang=e.target.value;save('language',lang);const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);refreshTranslations();tick()};
 const dialog=$('settings');function closeMenu(){clearCountrySearch();if(dialog.open){if(dialog.close)dialog.close();else{dialog.removeAttribute('open');dialog.dispatchEvent(new Event('close'))}}$('menuOpen').focus()}
 $('menuOpen').onclick=()=>{ $('status').textContent='';if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');$('menuOpen').setAttribute('aria-expanded','true');$('closeMenu').focus()};$('closeMenu').onclick=closeMenu;$('done').onclick=closeMenu;dialog.addEventListener('close',()=>{$('menuOpen').setAttribute('aria-expanded','false');$('menuOpen').focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}});
@@ -159,8 +160,25 @@ const recordingActions=document.createElement('div');recordingActions.className=
 const recordingPreview=document.createElement('button');recordingPreview.type='button';recordingPreview.id='recordingPreview';
 const recordingRemove=document.createElement('button');recordingRemove.type='button';recordingRemove.id='recordingRemove';
 recordingActions.append(recordingPreview,recordingRemove);recordingPanel.append(recordingLabel,recordingHint,recordingFile,recordingInfo,recordingActions);volumeRow.after(recordingPanel);
+const presetPanel=document.createElement('div');presetPanel.className='preset-panel';
+const presetLabel=document.createElement('label');presetLabel.htmlFor='presetChoice';
+const presetChoice=document.createElement('select');presetChoice.id='presetChoice';
+const presetPreview=document.createElement('button');presetPreview.id='presetPreview';presetPreview.type='button';presetPreview.className='action';
+const presetStatus=document.createElement('p');presetStatus.className='muted';presetStatus.setAttribute('role','status');
+presetPanel.append(presetLabel,presetChoice,presetPreview,presetStatus);volumeRow.after(presetPanel);
+const presetCopy={en:['Midnight soundtrack','Classic chime','Auld Lang Syne (1796) · bells','New Year’s Day (1757) · folk','A Happy New Year (1875) · soft','Spoken greeting + chime','Custom audio','Preview selected sound','Stop preview','Device voice unavailable; chime only.','Could not play audio.'],uk:['Звук опівночі','Класичний дзвін','Auld Lang Syne (1796) · дзвони','New Year’s Day (1757) · фолк','A Happy New Year (1875) · ніжна мелодія','Голосове привітання й дзвін','Власне аудіо','Прослухати вибраний звук','Зупинити','Голос пристрою недоступний; лише дзвін.','Не вдалося відтворити звук.'],ru:['Звук в полночь','Классический звон','Auld Lang Syne (1796) · колокольчики','New Year’s Day (1757) · фолк','A Happy New Year (1875) · нежная мелодия','Голосовое поздравление и звон','Своя аудиозапись','Прослушать выбранный звук','Остановить','Голос устройства недоступен; только звон.','Не удалось воспроизвести звук.'],hr:['Zvuk u ponoć','Klasično zvono','Auld Lang Syne (1796) · zvona','New Year’s Day (1757) · folk','A Happy New Year (1875) · nježno','Glasovna čestitka i zvono','Vlastiti zvuk','Poslušaj odabrani zvuk','Zaustavi','Glas nije dostupan; samo zvono.','Zvuk nije moguće reproducirati.']};
+let selectedPreset=read('preset')==='custom'?'custom':validPreset(read('preset')),presetPlayback=null,presetTimer=null,presetRevision=0;
+function renderPresets(){const t=presetCopy[lang]||presetCopy.en;presetLabel.textContent=t[0];const ids=[...Object.keys(presets),'custom'];presetChoice.replaceChildren(...ids.map((id,i)=>{const o=new Option(t[i+1],id);if(id==='custom')o.disabled=!recordingMedia;return o}));presetChoice.value=selectedPreset==='custom'&&!recordingMedia?'chime':selectedPreset;presetPreview.textContent=presetPlayback||recordingSource?t[8]:t[7]}
+function setPreset(id){stopPreset();stopRecording();selectedPreset=id==='custom'&&recordingMedia?'custom':validPreset(id);save('preset',selectedPreset);renderPresets()}
+function stopPreset(){++presetRevision;clearTimeout(presetTimer);if(presetPlayback)presetPlayback.stop();presetPlayback=null;try{window.speechSynthesis?.cancel()}catch{}renderPresets()}
+function playPreset(id){stopPreset();if(!audio||audio.state!=='running'||!soundGain)return false;const version=++presetRevision;presetPlayback=schedulePreset(audio,soundGain,id);presetStatus.textContent='';
+ if(id==='greeting'){try{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error();const line=new SpeechSynthesisUtterance(tr('wish'));line.lang=({en:'en-US',uk:'uk-UA',ru:'ru-RU',hr:'hr-HR'})[lang];line.volume=soundVolume/100;line.rate=.92;line.onerror=()=>{if(version===presetRevision)presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[9]};window.speechSynthesis.speak(line)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[9]}}
+ presetTimer=setTimeout(()=>{if(version===presetRevision){presetPlayback=null;renderPresets()}},Math.ceil(presetPlayback.duration*1000));renderPresets();return true
+}
+presetChoice.onchange=()=>setPreset(presetChoice.value);
+presetPreview.onclick=async()=>{if(presetPlayback||recordingSource){stopPreset();stopRecording();return}if(selectedPreset==='custom'&&recordingMedia){await startRecording();return}try{if(!await enableAudio())throw Error();playPreset(selectedPreset)}catch{presetStatus.textContent=(presetCopy[lang]||presetCopy.en)[10]}};
 function renderRecording(){
- const t=recordingCopy[lang]||recordingCopy.en;
+ const t=recordingCopy[lang]||recordingCopy.en;renderPresets();
  recordingLabel.textContent=t[0];recordingHint.textContent=t[1];recordingPreview.textContent=recordingSource?t[3]:t[2];recordingRemove.textContent=t[4];
  recordingInfo.textContent=[recordingName,t[recordingStatus]].filter(Boolean).join(' · ');
  volumeLabel.textContent=volumeLabels[lang]||volumeLabels.en;volumeValue.textContent=soundVolume+'%';volumeInput.value=String(soundVolume);recordingPreview.disabled=!recordingMedia;recordingRemove.disabled=!recordingMedia&&![10,11].includes(recordingStatus);
@@ -170,7 +188,7 @@ async function enableAudio(){const a=audioContext();if(a.state!=='running')await
 function stopRecording(){++playRevision;recordingSource=false;if(recordingMedia){recordingMedia.pause();if(recordingMedia.readyState)recordingMedia.currentTime=0;recordingMedia.muted=false}renderRecording()}
 async function startRecording(){
  if(!recordingMedia)return false;
- stopRecording();const media=recordingMedia,revision=++playRevision;media.volume=soundVolume/100;recordingSource=true;renderRecording();
+ stopPreset();stopRecording();const media=recordingMedia,revision=++playRevision;media.volume=soundVolume/100;recordingSource=true;renderRecording();
  try{await media.play();return revision===playRevision}catch{if(revision===playRevision){recordingSource=false;recordingStatus=9;renderRecording()}return false}
 }
 function clearRecordingMedia(){stopRecording();if(recordingMedia){recordingMedia.removeAttribute('src');recordingMedia.load();recordingMedia.remove()}if(recordingURL)URL.revokeObjectURL(recordingURL);recordingMedia=null;recordingURL=''}
@@ -184,26 +202,26 @@ function adoptRecording({media,url},name){
 }
 async function loadSavedRecording(){
  const revision=recordingRevision;
- try{const saved=await readRecording();if(!saved?.blob||revision!==recordingRevision)return;const decoded=await decodeRecording(saved.blob);if(revision!==recordingRevision){URL.revokeObjectURL(decoded.url);return}adoptRecording(decoded,saved.name);recordingStatus=6;renderRecording()}catch{/* no saved playable recording; keep built-in chime */}
+ try{const saved=await readRecording();if(!saved?.blob||revision!==recordingRevision)return;const decoded=await decodeRecording(saved.blob);if(revision!==recordingRevision){URL.revokeObjectURL(decoded.url);return}adoptRecording(decoded,saved.name);if(!read('preset')||read('preset')==='custom')selectedPreset='custom';recordingStatus=6;renderRecording()}catch{/* no saved playable recording; keep built-in chime */}
 }
 recordingFile.onchange=async()=>{
  const file=recordingFile.files[0];recordingFile.value='';if(!file)return;
  const revision=++recordingRevision;recordingStatus=10;renderRecording();
  try{
   const decoded=await decodeRecording(file);if(revision!==recordingRevision){URL.revokeObjectURL(decoded.url);return}
-  adoptRecording(decoded,file.name);recordingStatus=6;
+  adoptRecording(decoded,file.name);selectedPreset='custom';save('preset','custom');stopPreset();recordingStatus=6;
   try{await writeRecording(file,file.name)}catch{if(revision===recordingRevision)recordingStatus=8}
  }catch{if(revision===recordingRevision)recordingStatus=7}
  if(revision===recordingRevision)renderRecording();
 };
 recordingPreview.onclick=()=>{if(recordingSource)stopRecording();else startRecording()};
 recordingRemove.onclick=async()=>{
- const revision=++recordingRevision;clearRecordingMedia();recordingName='';recordingStatus=10;renderRecording();
+ const revision=++recordingRevision;clearRecordingMedia();if(selectedPreset==='custom'){selectedPreset='chime';save('preset','chime')}recordingName='';recordingStatus=10;renderRecording();
  try{await removeRecording();if(revision===recordingRevision){recordingStatus=5;renderRecording()}}catch{if(revision===recordingRevision){recordingStatus=11;renderRecording()}}
 };
 $('sound').onchange=async e=>{
- sound=e.target.checked;updateQuickSound();if(!sound){stopRecording();updateQuickSound();return}
- if(recordingMedia){
+ sound=e.target.checked;updateQuickSound();if(!sound){stopPreset();stopRecording();updateQuickSound();return}
+ if(recordingMedia&&selectedPreset==='custom'){
   // Prime this media element within the actual user gesture, silently; this
   // enables delayed playback on browsers with gesture/autoplay restrictions.
   const media=recordingMedia,revision=++playRevision;media.muted=true;
@@ -213,8 +231,8 @@ $('sound').onchange=async e=>{
  }
  try{if(!await enableAudio())throw new Error('playback')}catch{sound=false;e.target.checked=false;updateQuickSound();if(!dialog.open)$('menuOpen').click();$('status').textContent=tr('soundFail')}
 };
-function builtInChime(){if(!audio||audio.state!=='running'||!soundGain)return;const t=audio.currentTime;for(let i=0;i<3;i++){const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=[523.25,659.25,783.99][i];gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.055,t+.04);gain.gain.exponentialRampToValueAtTime(.0001,t+2.5+i*.3);osc.connect(gain);gain.connect(soundGain);osc.start(t);osc.stop(t+3.4)}}
-function chime(){if(!sound)return;if(recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}builtInChime()}
+function builtInChime(){playPreset('chime')}
+function chime(){if(!sound)return;if(selectedPreset==='custom'&&recordingMedia){startRecording().then(played=>{if(!played&&sound)builtInChime()});return}playPreset(selectedPreset)}
 $('demo').onclick=()=>{demoStart=Date.now();demoEnd=demoStart+10000;lastCelebration='';closeMenu();tick()};$('share').onclick=async()=>{const u=selectionURL(true);try{await navigator.clipboard.writeText(u.href);$('status').textContent=tr('copied')}catch{history.replaceState(null,'',u);$('status').textContent=tr('copyFail')}};
 
 function formatLocal(p){const d=new Date(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second));const date=new Intl.DateTimeFormat(lang,{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);return `${tr('now')}: ${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')} · ${date}`;}
