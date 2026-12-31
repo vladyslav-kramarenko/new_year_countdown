@@ -52,3 +52,6 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 
 body[data-scene="paris"] .scene{background-image:url('/images/panoramas/paris.jpg');}
 body[data-scene="vienna"] .scene{background-image:url('/images/panoramas/vienna.jpg');}
+
+body[data-scene="krakow"] .scene{background-image:url('/images/panoramas/krakow.jpg');}
+body[data-scene="madrid"] .scene{background-image:url('/images/panoramas/madrid.jpg');}
