@@ -1,5 +1,9 @@
 {
   "name": "new-year-countdown",
   "compatibility_date": "2026-12-31",
-  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  },
+  "previews": {}
 }
