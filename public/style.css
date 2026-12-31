@@ -45,3 +45,5 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 .scene::after{display:none;}
 }
 @media (orientation:landscape){body[data-scene="kharkiv"] .scene{background-image:url('/images/panoramas/kharkiv.jpeg');}}
+
+.seo-links{font-size:12px;line-height:1.8;margin-top:16px}.seo-links a{color:#e8c487}
