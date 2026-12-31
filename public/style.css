@@ -2,3 +2,6 @@
 /* Projector and television: generous central negative space and strong contrast at distance. */
 body[data-scene="vancouver"] .scene{background-image:url('/vancouver.webp')}body[data-scene="kyiv"] .scene{background-image:url('/kyiv.webp')}body[data-scene="zagreb"] .scene{background-image:url('/zagreb.webp')}
 @media(min-width:1000px) and (min-height:650px){.center{transform:translateY(-12vh)}.year{font-size:clamp(90px,10vw,170px)}.unit>span{font-size:clamp(100px,10vw,180px);font-weight:400;letter-spacing:-.05em}.unit small{font-size:clamp(13px,1.25vw,20px);color:#e4dece}.timer{margin-top:8px;margin-bottom:18px}.local{color:#e5e5e9}}
+
+/* The countdown is an interactive display, not selectable document text. */
+.top,.center,footer{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
