@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://newyear.kramarenko.info/sitemap.xml
+Sitemap: https://bigmoment.app/sitemap.xml
