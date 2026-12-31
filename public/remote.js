@@ -28,7 +28,7 @@ export function setupRemote({dialog,menu,closeMenu,language}){
   const list=document.createElement('div');list.className='remote-picker-list';picker.append(list);
   let selected=null;for(const option of select.options){if(option.disabled)continue;const b=document.createElement('button');b.type='button';b.textContent=option.textContent;b.dataset.value=option.value;b.setAttribute('aria-pressed',String(option.selected));if(option.selected)selected=b;
    b.onclick=()=>{const value=option.value;hidePicker();if(select.value!==value){select.value=value;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}))}focus(select)};list.append(b)}
-  dialog.append(picker);focus(selected||back);
+  (dialog.open?dialog:document.body).append(picker);focus(selected||back);
  }
  dialog.addEventListener('close',hidePicker);
  document.addEventListener('pointerdown',()=>{if(!/SmartTV|SMART-TV|Tizen|Web0S|WebOS|HbbTV|NetCast|BRAVIA|GoogleTV|Android TV/i.test(navigator.userAgent))changeMode(false)});
@@ -36,7 +36,7 @@ export function setupRemote({dialog,menu,closeMenu,language}){
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
   const key=({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',10009:'Escape',461:'Escape'})[e.keyCode]||e.key;
   if(key==='Escape'||key==='Back'||key==='GoBack'||key==='BrowserBack'){if(picker){e.preventDefault();e.stopPropagation();hidePicker()}else if(dialog.open){e.preventDefault();e.stopPropagation();closeMenu()}return}
-  if(key==='Enter'&&remote&&document.activeElement?.tagName==='SELECT'&&dialog.open){e.preventDefault();showPicker(document.activeElement);return}
+  if(key==='Enter'&&remote&&document.activeElement?.tagName==='SELECT'&&(dialog.open||document.activeElement.id==='lang')){e.preventDefault();showPicker(document.activeElement);return}
   if(!directions[key])return;
   changeMode(true);
   const root=picker|| (dialog.open?dialog:document.body);let active=document.activeElement;

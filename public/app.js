@@ -57,7 +57,7 @@ function flag(cc){return [...cc].map(c=>String.fromCodePoint(127397+c.charCodeAt
 function placeName(){return `${cityName(selectedCity)}, ${countryName(country)}`}
 function automaticScene(){return document.body.dataset.pageScene||selectedCity.scene}
 function selectionURL(share=false){const active=eventForRoute(Date.now(),zone,pinnedEvent)?.event;return cityLink(new URL(isHome&&!share?'/':active?.path||'/new-year/',location.origin),selectedCity,lang,preferences.scene==='auto'&&document.body.dataset.pageScene?automaticScene():preferences.scene)}
-function refreshTranslations(){document.documentElement.lang=lang;updateQuickSound();renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=document.body.dataset.pageTitle||tr('heading');$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateFull();renderCountries();renderSelection();currentDateKey='';}
+function refreshTranslations(){document.documentElement.lang=lang;updateQuickSound();renderRecording();document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));$('heading').textContent=document.body.dataset.pageTitle||tr('heading');$('brand').textContent=isHome?'BIGMOMENT':tr('brand');$('wish').textContent=preferences.greeting||tr('wish');$('footerText').textContent=tr('footer');$('demoLabel').textContent=tr('demoLabel');$('menuOpen').setAttribute('aria-label',tr('open'));$('closeMenu').setAttribute('aria-label',tr('close'));$('lang').value=lang;updateQuickLanguage();updateFull();renderCountries();renderSelection();currentDateKey='';}
 const searchCopy={en:['Search countries','Type a country name','No matching countries','Matching countries'],uk:['Пошук країни','Введіть назву країни','Країн не знайдено','Знайдено країн'],ru:['Поиск страны','Введите название страны','Страны не найдены','Найдено стран'],hr:['Pretraži države','Upišite naziv države','Nema rezultata','Pronađene države']};
 const searchBox=document.createElement('div');searchBox.className='country-search';
 const searchInput=document.createElement('input');searchInput.type='search';searchInput.id='countrySearch';searchInput.autocomplete='off';searchInput.setAttribute('aria-controls','countryResults');
@@ -331,6 +331,17 @@ function quickButton(id,icon,callback){const b=document.createElement('button');
 const quickFull=quickButton('quickFull','⛶',toggleFullscreen);
 const quickSound=quickButton('quickSound','♫',()=>{$('sound').checked=!sound;$('sound').dispatchEvent(new Event('change'))});
 const quickFirework=quickButton('quickFirework','✦',launchQuickFirework);
+// Move the existing native language selector into the top row. Keep its
+// translated label and option names; only the circular badge is abbreviated.
+const languageSelect=$('lang'),languageSection=languageSelect.closest('.section');
+const languageLabel=languageSection.querySelector('label[for="lang"]');
+const languageDock=document.createElement('span');languageDock.id='langDock';languageDock.className='quick-language';
+const languageCode=document.createElement('span');languageCode.id='langCode';languageCode.setAttribute('aria-hidden','true');
+languageLabel.classList.add('language-label');languageDock.append(languageLabel,languageCode,languageSelect);
+quickBar.insertBefore(languageDock,$('menuOpen'));languageSection.remove();
+const languageCodes={en:'EN',uk:'УКР',hr:'HR',ru:'RU'};
+function updateQuickLanguage(){languageCode.textContent=languageCodes[lang]||'EN';languageDock.title=tr('language')+': '+(languageSelect.selectedOptions[0]?.textContent||lang)}
+
 function updateQuickSound(){const t=quickCopy[lang]||quickCopy.en;quickSound.querySelector('.quick-label').textContent=t[1];quickSound.querySelector('.quick-symbol').textContent=sound?'♫':'♪';quickSound.setAttribute('aria-pressed',String(sound));quickSound.setAttribute('aria-label',tr('sound'));quickSound.title=tr('sound');quickFirework.querySelector('.quick-label').textContent=t[2];quickFirework.setAttribute('aria-label',t[2]);quickFirework.title=t[2]}
 setupRemote({dialog,menu:$('menuOpen'),closeMenu,language:()=>lang});
 loadSavedRecording();resize();addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);refreshTranslations();applyPreferences();tick();setInterval(tick,250);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();keepAwake()}});requestAnimationFrame(frame);

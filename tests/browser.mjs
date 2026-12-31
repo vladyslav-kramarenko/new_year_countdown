@@ -32,7 +32,11 @@ for (const [name, engine, viewport] of [
  await page.locator('#countryResults button[data-country="UA"]').click();
  assert.equal(await page.locator('#country').inputValue(),'UA');
  assert.equal(await page.locator('#countrySearch').inputValue(),'');
- await page.locator('#lang').selectOption('uk');
+ await page.locator('#done').click();
+ assert.equal(await page.locator('#settings #lang').count(),0);
+ await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('uk');
+ assert.equal(await page.locator('#langCode').textContent(),'УКР');
+ await page.locator('#menuOpen').click();
  assert.equal(await page.locator('html').getAttribute('lang'),'uk');
  assert.match(page.url(),/Europe%2FKyiv/);
  assert.ok(await page.locator('#cityWrap').isVisible());
@@ -158,6 +162,12 @@ for (const [name, engine, viewport] of [
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8080/');
  await page.waitForFunction(()=>document.activeElement.id==='menuOpen');
+ await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'lang');
+ await page.keyboard.press('Enter');assert.ok(await page.locator('.remote-picker').isVisible());assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'en');
+ await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'uk');
+ await page.keyboard.press('Enter');assert.equal(await page.locator('html').getAttribute('lang'),'uk');assert.equal(await page.evaluate(()=>document.activeElement.id),'lang');assert.equal(await page.locator('#langCode').textContent(),'УКР');
+ await page.keyboard.press('Enter');await page.keyboard.press('ArrowUp');await page.keyboard.press('Enter');
+ assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.equal(await page.evaluate(()=>document.activeElement.id),'lang');
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFirework');
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickSound');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#quickSound').getAttribute('aria-pressed')==='true');
@@ -165,7 +175,7 @@ for (const [name, engine, viewport] of [
  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickFull');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>!!document.fullscreenElement&&document.activeElement.id==='quickFull'&&document.querySelector('#quickFull').getAttribute('aria-pressed')==='true');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>!document.fullscreenElement);
- await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
+ await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
  assert.equal(await page.evaluate(()=>document.activeElement.id),'menuOpen');
  await page.keyboard.press('Enter');assert.ok(await page.locator('#settings').isVisible());
  // Walk the settings in the same way as a D-pad.
@@ -224,7 +234,7 @@ for(const timezoneId of ['America/Los_Angeles','America/Phoenix']){
    const dims=await page.evaluate(()=>{
     const root=document.scrollingElement,v=window.visualViewport;
     const vw=v?.width||innerWidth,vh=v?.height||innerHeight;
-    const visible=['.top','#favoriteDock','#heading','#year','#timer','#local','footer'].map(s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {s,left:r.left,right:r.right,top:r.top,bottom:r.bottom,hidden:el.hidden}});
+    const visible=['.top','#langDock','#menuOpen','#favoriteDock','#heading','#year','#timer','#local','footer'].map(s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {s,left:r.left,right:r.right,top:r.top,bottom:r.bottom,hidden:el.hidden}});
     const digits=[...document.querySelectorAll('.timer .unit:not([hidden]) > span')].map(e=>e.getBoundingClientRect()).map(r=>({left:r.left,right:r.right}));
     window.scrollTo(9999,9999);
     return {vw,vh,width:root.scrollWidth,clientWidth:root.clientWidth,height:root.scrollHeight,clientHeight:root.clientHeight,x:scrollX,y:scrollY,visible,digits};
@@ -234,13 +244,15 @@ for(const timezoneId of ['America/Los_Angeles','America/Phoenix']){
    for(const r of dims.digits)assert.ok(r.left>=-1&&r.right<=dims.vw+1,label+' clipped timer digits '+JSON.stringify(r));
    const dock=dims.visible.find(r=>r.s==='#favoriteDock'),heading=dims.visible.find(r=>r.s==='#heading');
    assert.ok(dock.bottom<=heading.top+1,label+' favorites overlap heading');
+   assert.ok(dims.visible.find(r=>r.s==='#langDock').right<=dims.visible.find(r=>r.s==='#menuOpen').left+1,label+' language overlaps menu');
   }
   for(const [width,height] of [[390,668],[360,600],[320,480],[430,780],[740,360]]){
    await page.setViewportSize({width,height});await fit(width+'x'+height);
   }
   await page.setViewportSize({width:320,height:500});
-  await page.locator('#menuOpen').click();
   await page.locator('#lang').selectOption('hr');
+  assert.equal(await page.locator('#langCode').textContent(),'HR');
+  await page.locator('#menuOpen').click();
   await page.locator('#timerScale').fill('140');
   await page.locator('#done').click();await fit('320x500 Croatian 140%');
   // January 2 has a three-digit day counter until next New Year.
