@@ -26,10 +26,52 @@ for (const [name, engine, viewport] of [
  await page.locator('#lang').selectOption('uk');
  assert.equal(await page.locator('html').getAttribute('lang'),'uk');
  assert.match(page.url(),/Europe%2FKyiv/);
+ assert.ok(await page.locator('#cityWrap').isVisible());
+ assert.equal(await page.locator('#city').inputValue(),'kyiv');
+ const kyivTime=await page.locator('#offset').textContent();
+ await page.locator('#city').selectOption('kharkiv');
+ assert.equal(await page.locator('#city').inputValue(),'kharkiv');
+ assert.match(await page.locator('#place').textContent(),/Харків/);
+ assert.equal(await page.locator('body').getAttribute('data-scene'),'kharkiv');
+ assert.equal(await page.locator('#offset').textContent(),kyivTime);
+ assert.match(page.url(),/city=kharkiv/);
+ await page.locator('#quick button').last().click(); // favorite Kharkiv
+ await page.locator('#city').selectOption('kyiv');
+ await page.locator('#quick button').last().click(); // favorite Kyiv
+ await page.locator('#quick button').filter({hasText:'Харків'}).click();
+ assert.equal(await page.locator('#city').inputValue(),'kharkiv');
  await page.locator('#done').click();
  assert.equal(await page.locator('#heading').textContent(),'До Нового року');
  await page.reload();
  await page.waitForFunction(()=>document.documentElement.lang==='uk');
+ assert.match(await page.locator('#place').textContent(),/Харків/);
+ await page.locator('#menuOpen').click();
+ await page.locator('#country').selectOption('CA');
+ assert.equal(await page.locator('#city').inputValue(),'vancouver');
+ const vanTime=await page.locator('#offset').textContent();
+ await page.locator('#city').selectOption('victoria');
+ assert.equal(await page.locator('#city').inputValue(),'victoria');
+ assert.match(await page.locator('#place').textContent(),/Вікторія/);
+ assert.equal(await page.locator('#offset').textContent(),vanTime);
+ assert.equal(await page.locator('body').getAttribute('data-scene'),'canada');
+ await page.locator('#sceneChoice').selectOption('vancouver');
+ assert.equal(await page.locator('body').getAttribute('data-scene'),'vancouver');
+ assert.equal(await page.locator('#city').inputValue(),'victoria');
+ await page.locator('#sceneChoice').selectOption('auto');
+ await page.locator('#done').click();
+ await page.reload();
+ await page.waitForFunction(()=>document.body.dataset.scene==='canada');
+ assert.match(await page.locator('#place').textContent(),/Вікторія/);
+ for(const [path,id,scene] of [['/ukraine/kharkiv/','kharkiv','kharkiv'],['/italy/rome/','rome','rome'],['/czechia/prague/','prague','prague'],['/canada/toronto/','toronto','toronto'],['/usa/new-york/','new-york','new-york']]){
+  assert.equal((await page.goto('http://127.0.0.1:8080'+path)).status(),200);
+  await page.waitForFunction(s=>document.body.dataset.scene===s,scene);
+  await page.locator('#menuOpen').click();
+  assert.equal(await page.locator('#city').inputValue(),id);
+  await page.locator('#done').click();
+ }
+ await page.goto('http://127.0.0.1:8080/?tz=Europe%2FKyiv&lang=uk');
+ await page.waitForFunction(()=>document.body.dataset.scene==='kyiv');
+ assert.match(await page.locator('#place').textContent(),/Київ/);
  await page.locator('#menuOpen').click();
  await page.locator('#demo').click();
  await page.clock.fastForward(11000);
@@ -40,3 +82,4 @@ for (const [name, engine, viewport] of [
  console.log(name+' passed');
  } finally {await browser.close();}
 }
+

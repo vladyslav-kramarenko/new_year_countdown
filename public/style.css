@@ -81,3 +81,18 @@ body[data-scene="vancouver"] .scene{background-image:url('/images/panoramas/vanc
 @media (orientation:portrait){body[data-scene="russia"] .scene{background-image:url('/images/panoramas/russia-portrait.jpg');}}
 
 @media (orientation:landscape){body[data-scene="russia"] .scene{background-image:url('/images/panoramas/russia-landscape.jpg');}}
+
+
+/* City-specific artwork. Missing orientations use a broader region rather than another city. */
+@media (orientation:portrait){
+ body[data-scene="toronto"] .scene{background-image:url('/images/panoramas/toronto.jpeg');}
+ body[data-scene="new-york"] .scene{background-image:url('/images/panoramas/new-york.jpeg');}
+ body[data-scene="rome"] .scene{background-image:url('/images/panoramas/rome-portrait.jpg');}
+ body[data-scene="prague"] .scene{background-image:url('/images/panoramas/prague-portrait.jpg');}
+}
+@media (orientation:landscape){
+ body[data-scene="toronto"] .scene{background-image:url('/images/panoramas/canada-landscape.jpg');}
+ body[data-scene="new-york"] .scene{background-image:url('/images/panoramas/usa-landscape.jpg');}
+ body[data-scene="rome"] .scene{background-image:url('/images/panoramas/rome-landscape.jpg');}
+ body[data-scene="prague"] .scene{background-image:url('/images/panoramas/prague-landscape.jpg');}
+}
